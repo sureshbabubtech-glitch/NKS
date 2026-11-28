@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% block content %}<style>.bill-cancelled-label{display:inline-block;color:#b91c1c;font-size:.78rem;margin-left:5px;font-weight:800}</style><section class="card"><div class="head"><div><h1>Patient Bill History</h1><p>Search an existing patient using UHID, Patient Name, Mobile, or any combination of these.</p></div></div>
+<form class="search search-three" method="post" action="{{url_for('review')}}">
+<div><label>UHID</label><input name="uhid" maxlength="20" placeholder="Example: AMC25" value="{{searched_uhid}}"></div>
+<div><label>Patient Name</label><input name="patient_name" maxlength="120" placeholder="Enter patient name" value="{{searched_name}}"></div>
+<div><label>Mobile</label><input name="mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" value="{{searched_mobile}}"></div>
+<button class="primary search-btn" type="submit">Search Patient</button>
+</form>
+<p class="search-help">Enter any one field, or enter two/three fields together. When multiple fields are entered, all entered values must match.</p>
+{% if search_results and not patient %}<h2>Search Results</h2><div class="table-wrap"><table><thead><tr><th>UHID</th><th>Patient Name</th><th>Mobile</th><th>Age</th><th>Gender</th><th>City/Town</th><th>Action</th></tr></thead><tbody>{% for row in search_results %}<tr><td>{{row['UHID']}}</td><td>{{row['PatientName']}}</td><td>{{row['Mobile']}}</td><td>{{row['Age']}}</td><td>{{row['Gender']}}</td><td>{{row['City/Town']}}</td><td><a class="primary small-btn" href="{{url_for('review', uhid=row['UHID'])}}">Select</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if patient %}<h2>Patient Details</h2><div class="patient-grid patient-history-details"><div><small>UHID</small><strong>{{patient['UHID']}}</strong></div><div><small>Patient Name</small><strong>{{patient['PatientName']}}</strong></div><div><small>Mobile</small><strong>{{patient['Mobile']}}</strong></div><div><small>Age</small><strong>{{patient['Age']}}</strong></div><div><small>Gender</small><strong>{{patient['Gender']}}</strong></div><div><small>City/Town</small><strong>{{patient['City/Town']}}</strong></div></div>
+<h2>Bill History</h2>
+<div class="table-wrap">
+  <table class="dashboard-table history-table">
+    <thead><tr><th>Bill Date</th><th>Bill Number</th><th>UHID</th><th>Patient Name</th><th>Bill Amount</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for b in bills %}
+      <tr>
+        <td>{{b['Bill Date'].strftime('%d-%m-%Y %H:%M:%S') if b['Bill Date'] else ''}}</td>
+        <td>{{b['Bill No']}}</td>
+        <td>{{b['UHID']}}</td>
+        <td>{{b['Patient Name']}}</td>
+        <td class="money">₹{{'{:,.2f}'.format(b['Amount'])}}</td>
+        <td>{% if (b['Amount']|default(0, true)|float) != 0 %}<a class="primary small-btn" href="{{url_for('view_bill', bill_no=b['Bill No'])}}" onclick="return viewBillPopup(event,'{{b['Bill No']}}')">View</a>{% endif %}{% if (b.get('Status') or '')|lower == 'cancelled' %} <strong class="bill-cancelled-label">Cancelled</strong>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="empty">No previous bills found for this patient.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+</section>
+<script>
+function viewBillPopup(ev, billNo){
+  ev.preventDefault();
+  var urlTemplate="{{url_for('view_bill', bill_no='__BILL_NO__')}}";
+  var url=urlTemplate.replace('__BILL_NO__', encodeURIComponent(billNo))+'?popup=1';
+  var w=480,h=680;
+  var left=Math.max(0,(screen.width-w)/2), top=Math.max(0,(screen.height-h)/2);
+  window.open(url,'billPopup_'+billNo,'width='+w+',height='+h+',left='+left+',top='+top+',resizable=yes,scrollbars=yes,toolbar=no,menubar=no,location=no,status=no');
+  return false;
+}
+</script>
+{% endblock %}

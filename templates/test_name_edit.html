@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card master">
+  <div class="head"><div><h1>Edit Lab Entry</h1><p>All fields can be edited. Hospital Share is calculated automatically from Total Amount, Share Type and Doctor Share.</p></div></div>
+  <form class="add" method="post" action="{{ url_for('edit_test_name') }}" id="labEditForm">
+    <input type="hidden" name="action" value="save">
+    {% for v in vals %}<input type="hidden" name="field_{{ loop.index0 }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="new_0" value="{{ entry['Code'] }}">
+    {% for f in source_fields %}{% if loop.index0 > 0 %}
+      {% set label = 'Total Amount' if f == 'Price' else f %}
+      <div>
+        <label>{{ label }}{{ ' *' if f in ('Department','Test Name','Price') }}</label>
+        {% if f == 'Price' %}
+          <input type="number" name="new_{{ loop.index0 }}" id="totalAmount" min="0" step="0.01" required value="{{ entry[f] }}">
+        {% else %}
+          <input type="text" name="new_{{ loop.index0 }}" value="{{ entry[f] }}" list="dl_{{ loop.index0 }}" {{ 'required' if f in ('Department','Test Name') }}>
+          <datalist id="dl_{{ loop.index0 }}">{% for o in options[f] %}<option value="{{ o|e }}">{% endfor %}</datalist>
+        {% endif %}
+      </div>
+    {% endif %}{% endfor %}
+    <div><label>Share Type *</label>
+      <select name="share_type" id="shareType" required>
+        <option value="Cash" {{ 'selected' if entry['Share Type']=='Cash' }}>Cash</option>
+        <option value="Percentage" {{ 'selected' if entry['Share Type']=='Percentage' }}>Percentage</option>
+      </select></div>
+    <div><label>Doctor Share *</label><input type="number" name="doctor_share" id="doctorShare" min="0" step="0.01" required value="{{ entry['Doctor Share'] }}"></div>
+    <div><label>Hospital Share</label><input type="number" id="hospitalShare" readonly style="background:#f1f3f5"></div>
+    <div style="display:flex;gap:10px;align-items:end"><button class="primary" type="submit">UPDATE</button><a class="primary" href="{{ url_for('test_name_master') }}">Cancel</a></div>
+  </form>
+</section>
+<style>#labEditForm{display:grid!important;grid-template-columns:repeat(3,minmax(190px,1fr));gap:14px!important;align-items:end}#labEditForm>div{min-width:0}#labEditForm input,#labEditForm select{width:100%;min-width:0}@media(max-width:850px){ #labEditForm{grid-template-columns:repeat(2,minmax(150px,1fr))}}@media(max-width:560px){ #labEditForm{grid-template-columns:1fr}}</style>
+<script>
+(function(){
+  const totalEl=document.getElementById('totalAmount'), type=document.getElementById('shareType'), ds=document.getElementById('doctorShare'), hs=document.getElementById('hospitalShare');
+  function calc(){const t=parseFloat(totalEl.value),s=parseFloat(ds.value);if(!Number.isFinite(t)||!Number.isFinite(s)){hs.value='';return;}hs.value=(t-(type.value==='Percentage'?t*s/100:s)).toFixed(2);}
+  [totalEl,ds].forEach(e=>e.addEventListener('input',calc));type.addEventListener('change',calc);calc();
+  document.getElementById('labEditForm').addEventListener('submit',function(e){const t=parseFloat(totalEl.value),s=parseFloat(ds.value);
+    if(type.value==='Percentage'&&s>100){e.preventDefault();alert('Doctor Share percentage cannot exceed 100.');}
+    else if(type.value==='Cash'&&s>t){e.preventDefault();alert('Doctor Share cannot exceed Total Amount.');}});
+})();
+</script>
+{% endblock %}

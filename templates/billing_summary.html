@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card dashboard-card">
+  <div class="head"><div><h1>Billing Summary</h1><p>Summary of ward/room allotment entries and Admission/Discharge billing events.</p></div></div>
+  <form id="billingSummarySearchForm" method="post" action="{{url_for('billing_summary')}}" class="search search-three">
+    <div><label>UHID</label><input id="summarySearchUhid" name="uhid" value="{{uhid|e}}" placeholder="Search UHID"></div>
+    <div><label>Patient Name</label><input id="summarySearchPatient" name="patient" value="{{patient|e}}" placeholder="Search patient name"></div>
+    <div><label>Mobile</label><input id="summarySearchMobile" name="mobile" value="{{mobile|e}}" placeholder="Search mobile"></div>
+    <button class="primary search-btn" type="submit">Search</button>
+    <div id="summaryPatientCheckMessage" class="cancel-bill-check-message" style="grid-column:1/-1" role="status" aria-live="polite"></div>
+  </form>
+  {% if searched %}
+  {% if rows %}<div class="summary-search-header" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px 10px;margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px;align-items:start"><div><strong>UHID:</strong></div><div>{{rows[0]['UHID']}}</div><div><strong>Age/Sex/Type:</strong></div><div>{{patient_record.get('Age','')}} / {{patient_record.get('Gender','')}} / {{patient_type}}</div><div><strong>Patient Name:</strong></div><div>{{rows[0]['Patient Name']}}</div><div><strong>Mobile:</strong></div><div>{{rows[0]['Mobile'] or '-'}}</div><div><strong>Admission Date:</strong></div><div>{{admission_date.strftime('%d-%m-%Y %H:%M:%S') if admission_date else '-'}}</div><div><strong>Discharge Date:</strong></div><div>{{discharge_date.strftime('%d-%m-%Y %H:%M:%S') if discharge_date else '-'}}</div></div>
+  {% if rows %}<div class="buttons no-print" style="justify-content:flex-end;margin:10px 0"><a class="primary" href="{{url_for('billing_summary_pdf', uhid=uhid, patient=patient, mobile=mobile)}}" onclick="if (!{{ 'true' if discharge_date else 'false' }}) { alert('Patient not discharged'); return false; }">Download PDF</a></div>{% endif %}
+  <div class="table-wrap"><table><thead><tr><th>From</th><th>To</th><th>Days</th><th>Item / Ward</th><th>Room No.</th><th class="money">Rate / Amount</th><th>Remarks</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{r['_From Date'].strftime('%d-%m-%Y %H:%M:%S') if r.get('_From Date') else '-'}}</td><td>{{r['_To Date'].strftime('%d-%m-%Y %H:%M:%S') if r.get('_To Date') else '-'}}</td><td>{{'-' if r.get('_row_type') == 'bill' else '{:g}'.format(r.get('_Duration Days', 0)|float)}}</td><td>{{r['Ward Name']}}</td><td>{{r['Room Number'] or '-'}}</td><td class="money" style="text-align:right">₹{{'{:,.0f}'.format(r['Cost']|float)}}</td><td>{{r['Remarks'] or '-'}}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">No summary entries found for this patient.</td></tr>{% endfor %}
+  </tbody>{% if rows %}<tfoot><tr><th colspan="5" style="text-align:right">Total</th><th class="money" style="text-align:right">₹{{'{:,.0f}'.format(total)}}</th><th></th></tr><tr><th colspan="5" style="text-align:right">Amount Paid</th><th class="money" style="text-align:right">₹{{'{:,.0f}'.format(amount_paid)}}</th><th></th></tr><tr><th colspan="5" style="text-align:right">Amount to be Paid</th><th class="money" style="text-align:right">₹{{'{:,.0f}'.format(total - amount_paid)}}</th><th></th></tr></tfoot>{% endif %}</table></div>
+{% if paid_entries %}
+  <div class="table-wrap" style="margin-top:14px"><h3 style="margin:0 0 8px">Amount Paid Summary</h3><table><thead><tr><th>Bill No</th><th>Bill Date</th><th>Item</th><th class="money" style="text-align:right">Amount Paid</th></tr></thead><tbody>
+  {% for e in paid_entries %}<tr><td>{{e['Bill No']}}</td><td>{{e['Bill Date'].strftime('%d-%m-%Y %H:%M:%S') if e['Bill Date'] else '-'}}</td><td>{{e['Item']}}</td><td class="money" style="text-align:right">₹{{'{:,.0f}'.format(e['Paid'])}}</td></tr>{% endfor %}
+  </tbody><tfoot><tr><th colspan="3" style="text-align:right">Total Amount Paid</th><th class="money" style="text-align:right">₹{{'{:,.0f}'.format(amount_paid)}}</th></tr></tfoot></table></div>
+  {% endif %}
+  {% else %}<div class="empty">No inpatient Billing Summary records found. Please check the patient details.</div>{% endif %}
+  {% else %}<div class="empty">Enter a patient's UHID, name, or mobile number and click Search to view their billing summary.</div>{% endif %}
+</section>
+{% endblock %}

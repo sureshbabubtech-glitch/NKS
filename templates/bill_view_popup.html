@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bill {{bill_no}}</title><link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+<style>
+
+  .bill-print{position:relative;overflow:hidden}
+  .cancelled-watermark{position:absolute;z-index:20;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-32deg);font-size:clamp(42px,8vw,88px);font-weight:900;letter-spacing:.12em;color:rgba(190,20,20,.28);border:7px solid rgba(190,20,20,.28);padding:8px 22px;white-space:nowrap;pointer-events:none;text-align:center}
+  @media print{.cancelled-watermark{position:fixed;top:45%;font-size:70px;color:rgba(190,20,20,.32);border-color:rgba(190,20,20,.32)}}
+body{background:#f3f7fb;margin:0;padding:14px}
+.bill-print{max-width:none;margin:0}
+.bill-footer-notes{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:10px;padding-top:6px;border-top:1px solid #777;font-size:8.5pt;line-height:1.4}.bill-footer-notes>div:first-child{text-align:left}.bill-footer-notes>div:last-child{text-align:right}
+.popup-actions{display:flex;gap:8px;justify-content:center;margin-top:14px}
+/* Popup preview uses the same four-column patient/bill details layout as print. */
+.bill-info-row{display:none}
+.patient-bill-details{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:4mm;row-gap:1.5mm;margin:0 0 8px;font-size:9pt;line-height:1.4}
+.patient-bill-details .detail-label{text-align:left;font-weight:700;white-space:nowrap}
+.patient-bill-details .detail-value{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.patient-bill-details .detail-label:nth-child(1){grid-column:1;grid-row:1}
+.patient-bill-details .detail-value:nth-child(2){grid-column:2;grid-row:1}
+.patient-bill-details .detail-label:nth-child(3){grid-column:3;grid-row:1}
+.patient-bill-details .detail-value:nth-child(4){grid-column:4;grid-row:1}
+.patient-bill-details .detail-label:nth-child(5){grid-column:1;grid-row:2}
+.patient-bill-details .detail-value:nth-child(6){grid-column:2;grid-row:2}
+.patient-bill-details .detail-label:nth-child(7){grid-column:3;grid-row:2}
+.patient-bill-details .detail-value:nth-child(8){grid-column:4;grid-row:2}
+.patient-bill-details .detail-label:nth-child(9){grid-column:1;grid-row:3}
+.patient-bill-details .detail-value:nth-child(10){grid-column:2;grid-row:3}
+.patient-bill-details .detail-label:nth-child(11){grid-column:3;grid-row:3}
+.patient-bill-details .detail-value:nth-child(12){grid-column:4;grid-row:3}
+@media(max-width:600px){.patient-bill-details{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}}
+</style>
+</head><body>
+<section class="card bill-print{% if is_cancelled %} cancelled-bill{% endif %}">
+  {% if is_cancelled %}<div class="cancelled-watermark" aria-label="Cancelled bill">CANCELLED</div>{% endif %}
+  <div class="bill-header-print">
+    <img class="bill-logo" src="{{url_for('static', filename='andavar_logo.jpeg')}}" alt="Andavar Medical Center logo">
+    <div class="hospital-details">
+      <div class="hospital-name">{{bill_hospital_name}}</div>
+      <div>{{bill_hospital_address}}</div>
+      <div>{{bill_hospital_contact}}</div>
+    </div>
+  </div>
+
+  <div class="patient-bill-details">
+    <div class="detail-label">UHID&nbsp;:</div><div class="detail-value bill-id-value">{{rows[0]['UHID']}}</div>
+    <div class="detail-label">Bill No&nbsp;:</div><div class="detail-value bill-id-value">{{bill_no}}</div>
+    <div class="detail-label">Patient Name&nbsp;:</div><div class="detail-value">{{rows[0]['Patient Name']}}</div>
+    <div class="detail-label">Date&nbsp;:</div><div class="detail-value">{{rows[0]['Bill Date'].strftime('%d-%m-%Y') if rows[0]['Bill Date'] else ''}}</div>
+    <div class="detail-label">Age/Sex/Type&nbsp;:</div><div class="detail-value">{{patient_record.get('Age','')}} / {{patient_record.get('Gender','')}} / {{bill_type}}</div>
+    <div class="detail-label">Mobile&nbsp;:</div><div class="detail-value">{{rows[0]['Mobile']}}</div>
+  </div>
+
+  {% if is_cancelled %}<div style="color:#b91c1c;font-weight:800;margin:6px 0">CANCELLED{% if cancellation_remarks %} — Reason: {{cancellation_remarks}}{% endif %}</div>{% endif %}
+  <h3>Bill Summary</h3>
+  <div class="table-wrap">
+  <table class="bill-summary-table">
+    <thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Cost/Rate</th><th>Amount</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{loop.index}}</td>
+        <td>{{r['Item']}}{% if r.get('Doctor Name') %} ({{r['Doctor Name']}}){% endif %}</td>
+        <td>{{r['Quantity']}}</td>
+        <td>₹{{'{:,.2f}'.format(r['Cost/Rate']|float)}}</td>
+        <td>₹{{'{:,.2f}'.format(r['Amount']|float)}}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><th colspan="4">Subtotal</th><th>₹{{'{:,.2f}'.format(subtotal)}}</th></tr>
+      <tr><th colspan="4">Discount{% if discount_type == 'PERCENTAGE' %} ({{'{:,.2f}'.format(discount)}}%){% elif discount_type == 'AMOUNT' %} (₹{{'{:,.2f}'.format(discount)}}){% endif %}</th><th>- ₹{{'{:,.2f}'.format(discount_amount)}}</th></tr>
+      <tr class="grand-total"><th colspan="4">{% if (rows[0].get('Payment Type') or '')|lower == 'full' %}Amount paid ({{amount_in_words((rows[0].get('Paid') or final_amount)|float)}}){% else %}Final Amount{% endif %}</th><th>₹{{'{:,.2f}'.format(final_amount)}}</th></tr>
+      <tr><th colspan="4">Paid{% if (rows[0].get('Payment Type') or '')|lower == 'partial' %} ({{amount_in_words((rows[0].get('Paid') or 0)|float)}}){% endif %}</th><th>₹{{'{:,.2f}'.format((rows[0].get('Paid') or 0)|float)}}</th></tr>
+      <tr><th colspan="4">Balance{% if (rows[0].get('Payment Type') or '')|lower == 'unpaid' %} ({{amount_in_words((rows[0].get('Balance') if rows[0].get('Balance') not in (none, '') else final_amount)|float)}}){% endif %}</th><th>₹{{'{:,.2f}'.format((rows[0].get('Balance') if rows[0].get('Balance') not in (none, '') else (final_amount-((rows[0].get('Paid') or 0)|float)))|float)}}</th></tr>
+    </tfoot>
+  </table>
+  </div>
+
+
+  <div class="bill-footer-notes">
+    <div>விரைவான குணமடைய வாழ்த்துகள்!</div>
+    <div>ஆலோசனை பெற்ற நாளிலிருந்து 7 நாட்களுக்குள் மீண்டும் ஆலோசனை பெறுவது இலவசம்.</div>
+  </div>
+
+
+  <div class="popup-actions no-print">
+    <button class="secondary" type="button" onclick="window.close()">Close</button>
+    <button class="primary" type="button" onclick="window.print()">Print Bill</button>
+  </div>
+</section>
+</body></html>

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}{% block content %}<section class="card master"><div class="head"><div><h1>Ward Master</h1><p>Enter the Ward Name, number of beds (Count) and Cost. A Room Number row is created for every bed.</p></div></div>
+<form class="add" method="post" id="wardAddForm">
+<div class="ward-layout"><div class="ward-fields"><div><label>Ward Name *</label><input name="ward_name" maxlength="100" placeholder="Example: General Ward" required></div>
+<div><label>Count (No. of Beds) *</label><input name="count" id="addCount" maxlength="3" inputmode="numeric" pattern="[0-9]+" placeholder="Example: 2" required></div>
+<div><label>Cost *</label><input name="cost" id="addCost" maxlength="9" inputmode="numeric" pattern="[0-9]+" placeholder="Example: 1500" required></div></div>
+<div id="addRooms" class="ward-rooms" hidden></div></div>
+<button class="primary">Add Ward</button>
+</form>
+<h2>Available Wards</h2>{% if wards %}<div class="table-wrap"><table><thead><tr><th>#</th><th>Ward Name</th><th>Count</th><th>Room Numbers</th><th>Cost</th><th>Action</th></tr></thead><tbody>
+{% for w in wards %}<tr><td>{{loop.index}}</td><td>{{w['name']}}</td><td>{{w['count']}}</td><td>{{w['rooms']|join(', ')}}</td><td>{{'{:,.0f}'.format(w['cost'])}}</td><td class="actions"><button type="button" class="edit" onclick="editWard(this)" data-ward="{{w['name']|e}}" data-count="{{w['count']}}" data-cost="{{w['cost']}}" data-rooms="{{w['rooms']|tojson|forceescape}}">Edit</button><form method="post" action="{{url_for('delete_ward')}}" onsubmit="return confirm('Are you sure you want to delete this ward?');"><input type="hidden" name="ward_name" value="{{w['name']}}"><button class="delete">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">No wards have been added yet.</div>{% endif %}
+<div id="editWardModal" class="modal" hidden><div class="modal-card"><div class="head"><div><h2>Edit Ward</h2><p>Changing the Count adds or removes Room Number rows.</p></div><button type="button" class="modal-close" onclick="closeWardEdit()">×</button></div>
+<form method="post" action="{{url_for('edit_ward')}}" class="add edit-rate-form edit-ward-form"><input type="hidden" name="original_ward" id="originalWard">
+<div class="ward-layout"><div class="ward-fields"><div><label>Ward Name *</label><input name="ward_name" id="editWardName" maxlength="100" required></div>
+<div><label>Count (No. of Beds) *</label><input name="count" id="editCount" maxlength="3" inputmode="numeric" pattern="[0-9]+" required></div>
+<div><label>Cost *</label><input name="cost" id="editCost" maxlength="9" inputmode="numeric" pattern="[0-9]+" required></div></div>
+<div id="editRooms" class="ward-rooms" hidden></div></div>
+<div class="modal-actions"><button type="button" class="primary" onclick="closeWardEdit()">Cancel</button><button class="primary">Update Ward</button></div></form></div></div></section>
+<style>
+/* Edit Ward follows the same spacious modal design as Edit Cost/Rate. */
+#editWardModal .modal-card:has(.edit-ward-form){width:min(760px,96vw);max-height:90vh;overflow-y:auto;padding:24px}
+#editWardModal .edit-ward-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start;margin-top:18px}
+#editWardModal .edit-ward-form .ward-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;grid-column:1/-1;width:100%}
+#editWardModal .edit-ward-form .ward-fields{display:contents}
+#editWardModal .edit-ward-form .ward-fields>div{min-width:0}
+#editWardModal .edit-ward-form label{font-size:14px;margin-bottom:7px;color:#29485f}
+#editWardModal .edit-ward-form input,#editWardModal .edit-ward-form select{height:44px;font-size:15px;padding:9px 12px;border-radius:7px;box-sizing:border-box}
+#editWardModal .edit-ward-form #editWardName{min-width:0;width:100%;min-height:44px}
+#editWardModal .edit-ward-form .ward-rooms{grid-column:1/-1;min-width:0;margin:0}
+#editWardModal .edit-ward-form .ward-rooms .rooms-title{font-size:13px}
+#editWardModal .edit-ward-form .ward-rooms .room-box{width:100px}
+#editWardModal .edit-ward-form .ward-rooms .room-box input{height:40px;font-size:14px}
+#editWardModal .edit-ward-form .modal-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:5px}
+#editWardModal .edit-ward-form .modal-actions button{font-size:14px;padding:11px 18px}
+@media(max-width:600px){ #editWardModal .edit-ward-form,#editWardModal .edit-ward-form .ward-layout{grid-template-columns:1fr}#editWardModal .edit-ward-form .modal-actions,#editWardModal .edit-ward-form .ward-rooms{grid-column:auto}}
+</style>
+<script>
+var MAX_BEDS={{max_beds}};
+function whole(el){el.value=(el.value||'').replace(/\D/g,'')}
+function buildRooms(countEl,box,presets){
+  var n=parseInt(countEl.value||'0',10)||0; if(n>MAX_BEDS){n=MAX_BEDS;countEl.value=n}
+  var old=Array.from(box.querySelectorAll('input')).map(function(i){return i.value});
+  if(presets) old=presets;
+  box.innerHTML='';
+  if(n<1){box.hidden=true;return}
+  var t=document.createElement('div');t.className='rooms-title';t.textContent='Room Number for each bed *';box.appendChild(t);
+  for(var i=0;i<n;i++){
+    var d=document.createElement('div');d.className='room-box';var l=document.createElement('label'),inp=document.createElement('input');
+    l.textContent='Bed '+(i+1);inp.name='room_number';inp.maxLength=5;inp.required=true;inp.placeholder='Room No.';inp.value=(old[i]||'').toUpperCase();inp.addEventListener('input',function(){this.value=this.value.toUpperCase()});
+    inp.addEventListener('change',function(){checkDup(inp,box)});inp.addEventListener('input',function(){inp.style.borderColor=''});d.appendChild(l);d.appendChild(inp);box.appendChild(d);
+  }
+  box.hidden=false;
+}
+
+function dupMsg(v){return 'Room Number "'+v+'" is already entered for another bed. Please enter a new Room Number.'}
+function checkDup(inp,box){
+  var v=(inp.value||'').trim().toLowerCase(); if(!v) return false;
+  var dup=Array.from(box.querySelectorAll('input')).some(function(o){return o!==inp&&(o.value||'').trim().toLowerCase()===v});
+  if(dup){var shown=inp.value.trim();inp.value='';inp.style.borderColor='#d33';alert(dupMsg(shown));setTimeout(function(){inp.focus()},0);return true}
+  inp.style.borderColor='';return false;
+}
+function validateUnique(form,box){
+  var seen={},inputs=Array.from(box.querySelectorAll('input'));
+  for(var i=0;i<inputs.length;i++){
+    var v=(inputs[i].value||'').trim().toLowerCase(); if(!v) continue;
+    if(seen[v]){var shown=inputs[i].value.trim();inputs[i].value='';inputs[i].style.borderColor='#d33';alert(dupMsg(shown));inputs[i].focus();return false}
+    seen[v]=1;
+  }
+  return true;
+}
+document.getElementById('wardAddForm').addEventListener('submit',function(e){if(!validateUnique(this,document.getElementById('addRooms')))e.preventDefault()});
+document.getElementById('editRooms').closest('form').addEventListener('submit',function(e){if(!validateUnique(this,document.getElementById('editRooms')))e.preventDefault()});
+function wire(countId,costId,boxId){
+  var c=document.getElementById(countId),k=document.getElementById(costId),b=document.getElementById(boxId);
+  c.addEventListener('input',function(){whole(c);buildRooms(c,b)});
+  k.addEventListener('input',function(){whole(k)});
+}
+wire('addCount','addCost','addRooms');wire('editCount','editCost','editRooms');
+function editWard(btn){
+  document.getElementById('originalWard').value=btn.dataset.ward;
+  document.getElementById('editWardName').value=btn.dataset.ward;
+  document.getElementById('editCount').value=btn.dataset.count;
+  document.getElementById('editCost').value=btn.dataset.cost;
+  buildRooms(document.getElementById('editCount'),document.getElementById('editRooms'),JSON.parse(btn.dataset.rooms));
+  document.getElementById('editWardModal').hidden=false;document.getElementById('editWardName').focus();
+}
+function closeWardEdit(){document.getElementById('editWardModal').hidden=true}
+</script>{% endblock %}

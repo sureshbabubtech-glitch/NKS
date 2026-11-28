@@ -1,0 +1,45 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card master">
+<div class="head"><div><h1>Allotment</h1><p>Select a patient with an Admission bill, then select a Ward and its available Room Number.</p></div></div>
+<form method="post" class="add" id="allotmentForm">
+<div class="allot-grid allot-entry-grid">
+<div><label>Patient Name *</label><select name="uhid" id="allotPatient" required><option value="">Select Patient</option>{% for p in patients %}<option value="{{p['UHID']|e}}">{{p['Patient Name']|e}} ({{p['UHID']|e}}){% if p['UHID'] in current_map %} — {{current_map[p['UHID']]['ward']|e}} / Room {{current_map[p['UHID']]['room']|e}}{% endif %}</option>{% endfor %}</select></div>
+<div><label>Ward Name *</label><select name="ward_name" id="allotWard" required><option value="">Select Ward</option>{% for w in wards %}<option value="{{w['name']|e}}" data-rooms='{{w['rooms']|tojson|forceescape}}'>{{w['name']|e}}</option>{% endfor %}</select></div>
+<div><label>Room Number *</label><select name="room_number" id="allotRoom" required disabled><option value="">Select Room Number</option></select></div>
+<div class="allot-remarks"><label>Remarks</label><input name="remarks" maxlength="250" placeholder="Optional remarks"></div>
+</div>
+<button class="primary" type="submit" id="allotSubmit">Allot Patient</button>
+</form>
+<h2>Current Allotments</h2>
+{% if allotments %}<div class="table-wrap"><table><thead><tr><th>#</th><th>Patient Name</th><th>Ward Name</th><th>Room Number</th><th>Remarks</th><th>Allotment Date</th><th>Action</th></tr></thead><tbody>
+{% for a in allotments %}<tr><td>{{loop.index}}</td><td>{{a['Patient Name']}}</td><td>{{a['Ward Name']}}</td><td>{{a['Room Number']}}</td><td>{{a['Remarks'] or '-'}}</td><td>{% if a['Allotment Date'] %}{{a['Allotment Date'].strftime('%d-%m-%Y %H:%M:%S') if a['Allotment Date'].__class__.__name__ in ['datetime','date'] else a['Allotment Date']}}{% endif %}</td><td><a class="btn" href="{{url_for('allotment_edit_room', uhid=a['UHID'])}}">Edit Room</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty">No current allotments.</div>{% endif %}
+<script>
+const patientSelect=document.getElementById('allotPatient'), wardSelect=document.getElementById('allotWard'), roomSelect=document.getElementById('allotRoom'), allotSubmit=document.getElementById('allotSubmit');
+const currentMap = {{ current_map|tojson }};
+const currentPatients = new Set(Object.keys(currentMap));
+function updateAllotmentAction(){ if(allotSubmit) allotSubmit.textContent = currentPatients.has(patientSelect.value) ? 'Change Ward / Bed' : 'Allot Patient'; }
+function updateWardOptions(){
+ const cur=currentMap[patientSelect.value];
+ Array.from(wardSelect.options).forEach((opt,index)=>{
+   if(index===0) return;
+   opt.hidden=!!(cur && opt.value.toLowerCase()===String(cur.ward||'').toLowerCase());
+   opt.disabled=opt.hidden;
+ });
+ // Do not preselect a ward the patient already occupies; it must not be offered for a new allotment.
+ wardSelect.value='';
+ roomSelect.innerHTML='<option value="">Select Room Number</option>';
+ roomSelect.disabled=true;
+ updateAllotmentAction();
+}
+function refreshAllotmentRoom(){
+ const o=wardSelect.options[wardSelect.selectedIndex]; roomSelect.innerHTML='<option value="">Select Room Number</option>';
+ if(!o||!o.value||o.hidden){roomSelect.disabled=true;return}
+ let rooms=[];try{rooms=JSON.parse(o.dataset.rooms||'[]')}catch(e){rooms=[]}
+ rooms.forEach(r=>{const opt=document.createElement('option');opt.value=r;opt.textContent=r;roomSelect.appendChild(opt)});
+ roomSelect.disabled=rooms.length===0;
+}
+patientSelect.addEventListener('change',updateWardOptions);
+wardSelect.addEventListener('change',refreshAllotmentRoom);
+updateWardOptions();
+</script>{% endblock %}

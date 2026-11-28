@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card">
+  <div class="head"><div><h1>{{patient_type}} Patients</h1><p>Current patient status based on the latest Admission/Discharge entry.</p></div></div>
+  {% if rows %}
+  <div class="table-wrap"><table><thead><tr><th>#</th><th>UHID</th><th>Patient Name</th><th>Mobile</th><th>Age</th><th>Gender</th><th>City/Town</th>{% if patient_type == 'IP' %}<th>Admission Date &amp; Time</th>{% endif %}<th>Type</th></tr></thead><tbody>
+  {% for row in rows %}<tr><td>{{loop.index}}</td><td>{{row['UHID']}}</td><td>{{row['Patient Name']}}</td><td>{{row['Mobile']}}</td><td>{{row['Age']}}</td><td>{{row['Gender']}}</td><td>{{row['City/Town']}}</td>{% if patient_type == 'IP' %}<td>{{row['Admission Date'].strftime('%d-%m-%Y %H:%M:%S') if row.get('Admission Date') else '-'}}</td>{% endif %}<td>{{row['Type']}}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="chart-empty">No {{patient_type}} patients found.</div>{% endif %}
+  <div class="buttons"><a class="secondary" href="{{url_for('dashboard')}}">Back to Dashboard</a></div>
+</section>
+{% endblock %}

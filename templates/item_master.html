@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card master">
+  <div class="head"><div><h1>Item Master</h1><p>Add and maintain items using the text box below.</p></div></div>
+  <form class="add" method="post">
+    <div><label for="itemName">Item *</label><input id="itemName" name="item" type="text" maxlength="150" placeholder="Enter item name" required></div>
+    <button class="primary" type="submit">Add Item</button>
+  </form>
+  <h2>Available Items</h2>
+  {% if items %}<table><thead><tr><th>#</th><th>Item</th><th>Action</th></tr></thead><tbody>
+    {% for item in items %}<tr><td>{{ loop.index }}</td><td>{{ item }}</td><td class="actions"><button type="button" class="edit" onclick="editItem(this)" data-item="{{ item|e }}">Edit</button><form method="post" action="{{ url_for('delete_item_master') }}" onsubmit="return confirm('Delete this item?');"><input type="hidden" name="item" value="{{ item }}"><button class="delete" type="submit">Delete</button></form></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty">No items have been added yet.</div>{% endif %}
+
+  <div id="editItemModal" class="modal" hidden><div class="modal-card"><div class="head"><div><h2>Edit Item</h2><p>Renaming an item also updates its Cost/Rate Master entries. Historical bills remain unchanged.</p></div><button type="button" class="modal-close" onclick="closeItemEdit()">×</button></div>
+    <form method="post" action="{{ url_for('edit_item_master') }}" class="add"><input type="hidden" name="original_item" id="originalItemName">
+      <div><label>Item *</label><input name="item" id="editItemName" maxlength="150" required></div>
+      <div class="modal-actions"><button type="button" class="primary" onclick="closeItemEdit()">Cancel</button><button class="primary" type="submit">Update Item</button></div>
+    </form></div></div>
+</section>
+<script>
+function editItem(btn){document.getElementById('originalItemName').value=btn.dataset.item;document.getElementById('editItemName').value=btn.dataset.item;document.getElementById('editItemModal').hidden=false;document.getElementById('editItemName').focus()}
+function closeItemEdit(){document.getElementById('editItemModal').hidden=true}
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card dashboard-card">
+  <div class="head"><div><h1>Other Settings</h1><p>Manage Consultation/Review rules and hospital details used on printed bills.</p></div></div>
+  <form method="post" class="other-settings-form">
+    <div class="setting-row"><label class="setting-label">ENABLE_CONSULTATION_REVIEW_LOGIC</label>
+      <div class="radio-line">
+        <label><input type="radio" name="ENABLE_CONSULTATION_REVIEW_LOGIC" value="Needed" {% if settings['ENABLE_CONSULTATION_REVIEW_LOGIC'] %}checked{% endif %} onchange="toggleReviewDays()"> <span>Needed</span></label>
+        <label><input type="radio" name="ENABLE_CONSULTATION_REVIEW_LOGIC" value="Not needed" {% if not settings['ENABLE_CONSULTATION_REVIEW_LOGIC'] %}checked{% endif %} onchange="toggleReviewDays()"> <span>Not needed</span></label>
+      </div>
+    </div>
+    <div class="setting-row"><label class="setting-label" for="review-max-days">REVIEW_MAX_DAYS</label><div class="setting-control"><input id="review-max-days" name="REVIEW_MAX_DAYS" type="number" min="0" step="1" required value="{{settings['REVIEW_MAX_DAYS']}}"><small>Whole number only; decimals are not allowed.</small></div></div>
+    <div class="setting-row"><label class="setting-label" for="hospital-name">BILL_HOSPITAL_NAME</label><input id="hospital-name" name="BILL_HOSPITAL_NAME" value="{{settings['BILL_HOSPITAL_NAME']|e}}"></div>
+    <div class="setting-row"><label class="setting-label" for="hospital-address">BILL_HOSPITAL_ADDRESS</label><input id="hospital-address" name="BILL_HOSPITAL_ADDRESS" value="{{settings['BILL_HOSPITAL_ADDRESS']|e}}"></div>
+    <div class="setting-row"><label class="setting-label" for="hospital-contact">BILL_HOSPITAL_CONTACT</label><input id="hospital-contact" name="BILL_HOSPITAL_CONTACT" inputmode="tel" value="{{settings['BILL_HOSPITAL_CONTACT']|e}}"></div>
+    <div class="setting-actions"><button class="primary" type="submit">Save Settings</button></div>
+  </form>
+</section>
+<script>
+function toggleReviewDays(){const needed=document.querySelector('input[name="ENABLE_CONSULTATION_REVIEW_LOGIC"]:checked')?.value==='Needed';const field=document.getElementById('review-max-days');field.readOnly=!needed;field.disabled=false;field.style.background=needed?'':'#f1f3f5';}
+document.addEventListener('DOMContentLoaded',toggleReviewDays);
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card dashboard-card">
+  <div class="dash-hero">
+    <h1>Dashboard</h1>
+    <span class="dash-period">&#128197; {{display_start}} &rarr; {{display_end}}</span>
+  </div>
+
+  <form class="dashboard-filter" method="get" action="{{url_for('dashboard')}}">
+    <div class="dashboard-field"><label>From Date</label><input type="date" name="start_date" value="{{start_date}}" required></div>
+    <div class="dashboard-field"><label>To Date</label><input type="date" name="end_date" value="{{end_date}}" required></div>
+    <div class="dashboard-actions"><button class="primary" type="submit">View Sales</button></div>
+  </form>
+
+  <div class="dash-kpis">
+  <div class="dashboard-visual-cards dash-sales-grid">
+    <div class="visual-card visual-total"><span class="visual-icon icon-sales" aria-hidden="true">₹</span><div><small>Total Sales</small>{% if data.total_billing > 0 %}<a class="sales-link sales-link-total" href="{{url_for('sales_breakdown', scope='total', start_date=start_date, end_date=end_date)}}"><strong>₹{{'{:,.2f}'.format(data.total_billing)}}</strong></a>{% else %}<strong>₹{{'{:,.2f}'.format(data.total_billing)}}</strong>{% endif %}</div></div>
+    <div class="visual-card vc-upi"><span class="visual-icon icon-upi" aria-hidden="true">▣</span><div><small>UPI Sales</small>{% if data.upi_sales > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='payment', value='UPI', start_date=start_date, end_date=end_date)}}"><strong>₹{{'{:,.2f}'.format(data.upi_sales)}}</strong></a>{% else %}<strong>₹{{'{:,.2f}'.format(data.upi_sales)}}</strong>{% endif %}</div></div>
+    <div class="visual-card vc-cash"><span class="visual-icon icon-cash" aria-hidden="true">▤</span><div><small>Cash Sales</small>{% if data.cash_sales > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='payment', value='CASH', start_date=start_date, end_date=end_date)}}"><strong>₹{{'{:,.2f}'.format(data.cash_sales)}}</strong></a>{% else %}<strong>₹{{'{:,.2f}'.format(data.cash_sales)}}</strong>{% endif %}</div></div>
+    <div class="visual-card vc-doctor"><span class="visual-icon icon-doctor" aria-hidden="true">⚕</span><div><small>Doctor Sales</small>{% if data.total_doctor_share > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='doctor_share', start_date=start_date, end_date=end_date)}}"><strong>₹{{'{:,.2f}'.format(data.total_doctor_share)}}</strong></a>{% else %}<strong>₹{{'{:,.2f}'.format(data.total_doctor_share)}}</strong>{% endif %}</div></div>
+    <div class="visual-card vc-hospital"><span class="visual-icon icon-hospital" aria-hidden="true">✚</span><div><small>Hospital Sales</small>{% if data.total_hospital_share > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='hospital_share', start_date=start_date, end_date=end_date)}}"><strong>₹{{'{:,.2f}'.format(data.total_hospital_share)}}</strong></a>{% else %}<strong>₹{{'{:,.2f}'.format(data.total_hospital_share)}}</strong>{% endif %}</div></div>
+  </div>
+  <div class="dashboard-visual-cards dash-patient-grid">
+    <div class="visual-card vc-inpatient"><span class="visual-icon icon-inpatient" aria-hidden="true">▰</span><div><small>In Patient</small>{% if data.ip_patient_count > 0 %}<a class="sales-link" href="{{url_for('dashboard_patients', type='IP', start_date=start_date, end_date=end_date)}}"><strong>{{data.ip_patient_count}}</strong></a>{% else %}<strong>0</strong>{% endif %}</div></div>
+    <div class="visual-card vc-outpatient"><span class="visual-icon icon-outpatient" aria-hidden="true">●</span><div><small>Out Patient</small>{% if data.op_patient_count > 0 %}<a class="sales-link" href="{{url_for('dashboard_patients', type='OP', start_date=start_date, end_date=end_date)}}"><strong>{{data.op_patient_count}}</strong></a>{% else %}<strong>0</strong>{% endif %}</div></div>
+  </div>
+
+  </div>
+  <div class="sales-tables-grid">
+    <div class="chart-card sales-list-card">
+      <div class="chart-title"><h2>Doctor-wise Sales</h2><span>Doctor Share</span></div>
+      {% if data.doctor_rows %}
+      <div class="table-wrap"><table><thead><tr><th>Doctor Name</th><th>Sales</th></tr></thead><tbody>
+      {% for row in data.doctor_rows %}<tr><td>{{row['Doctor Name']}}</td><td>{% if row['Sales'] > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='doctor', value=row['Doctor Name'], start_date=start_date, end_date=end_date)}}">₹{{'{:,.2f}'.format(row['Sales'])}}</a>{% else %}₹0.00{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="chart-empty">No doctor sales for the selected date range.</div>{% endif %}
+    </div>
+    <div class="chart-card sales-list-card">
+      <div class="chart-title"><h2>Category-wise Sales</h2><span>Sales summary</span></div>
+      {% if data.category_rows %}
+      <div class="table-wrap"><table><thead><tr><th>Category</th><th>Sales</th></tr></thead><tbody>
+      {% for row in data.category_rows %}<tr><td>{{row['Category']}}</td><td>{% if row['Sales'] > 0 %}<a class="sales-link" href="{{url_for('sales_breakdown', scope='category', value=row['Category'], start_date=start_date, end_date=end_date)}}">₹{{'{:,.2f}'.format(row['Sales'])}}</a>{% else %}₹0.00{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="chart-empty">No category sales for the selected date range.</div>{% endif %}
+    </div>
+  </div>
+  <style>.sales-tables-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}.sales-list-card{min-width:0}.sales-list-card .table-wrap{max-height:360px;overflow:auto}@media(max-width:1000px){.sales-tables-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.sales-tables-grid{grid-template-columns:1fr}}</style>
+
+</section>
+{% endblock %}
+
+<style>
+.category-sales-card .table-wrap{max-height:360px;overflow:auto}
+.category-sales-card{width:100%}
+</style>

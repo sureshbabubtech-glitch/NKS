@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card master">
+  <div class="head">
+    <div><h1>Lab Master</h1><p>Select a Department and Test Name. Related details are filtered from the supplied diagnostic tests Excel file. Configure the doctor and hospital share for each Lab entry.</p></div>
+  </div>
+  <form class="add test-master-form" method="post" id="testMasterForm">
+    {% for field in visible_fields %}
+      {% if field in source_fields %}
+        <div>
+          <label>{{ 'Test Name' if field == 'Test Name' else ('Total Amount' if field == 'Price' else field) }} *</label>
+          <select name="field_{{ source_fields.index(field) }}" data-field="{{ field }}" required>
+            <option value="">Select {{ 'Test Name' if field == 'Test Name' else ('Total Amount' if field == 'Price' else field) }}</option>
+            {% for value in options[field] %}<option value="{{ value|e }}">{{ value }}</option>{% endfor %}
+          </select>
+        </div>
+      {% elif field == 'Share Type' %}
+        <div><label>Share Type *</label><select name="share_type" id="shareType" required><option value="">Select Share Type</option><option value="Cash">Cash</option><option value="Percentage">Percentage</option></select></div>
+      {% elif field == 'Doctor Share' %}
+        <div><label>Doctor Share *</label><input type="number" name="doctor_share" id="doctorShare" min="0" step="0.01" required placeholder="Enter numeric value"></div>
+      {% elif field == 'Hospital Share' %}
+        <div><label>Hospital Share</label><input type="number" id="hospitalShare" readonly value="" placeholder="Auto calculated"></div>
+      {% endif %}
+    {% endfor %}
+    <button class="primary" type="submit">Add Lab Entry</button>
+  </form>
+  <h2>Available Lab Entries</h2>
+  {% if tests %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th>{% for field in visible_fields %}<th>{{ 'Test Name' if field == 'Test Name' else ('Total Amount' if field == 'Price' else field) }}</th>{% endfor %}<th>Action</th></tr></thead>
+    <tbody>{% for r in tests %}<tr><td>{{ loop.index }}</td>
+      {% for field in visible_fields %}<td>{{ r[field] if r[field] is not none else '' }}</td>{% endfor %}
+      <td class="actions"><button type="button" class="edit" onclick="editLab(this)" data-vals="{% set ns = namespace(v=[]) %}{% for f in fields %}{% set ns.v = ns.v + [ (r[f] if r[f] is not none else '') ] %}{% endfor %}{{ ns.v|tojson|forceescape }}">Edit</button>
+        <form method="post" action="{{ url_for('delete_test_name') }}" style="display:inline" onsubmit="return confirm('Delete this Lab entry?');">
+        {% for field in fields %}<input type="hidden" name="field_{{ loop.index0 }}" value="{{ r[field] if r[field] is not none else '' }}">{% endfor %}
+        <button class="delete">Delete</button></form></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">No Lab entries have been added yet.</div>{% endif %}
+
+  <div id="editLabModal" class="modal" hidden><div class="modal-card"><div class="head"><div><h2>Edit Lab Entry</h2><p>Hospital Share is calculated automatically from Total Amount, Share Type and Doctor Share.</p></div><button type="button" class="modal-close" onclick="closeLabEdit()">&times;</button></div>
+    <form method="post" action="{{ url_for('edit_test_name') }}" class="add edit-rate-form" id="labEditForm">
+      <input type="hidden" name="action" value="save">
+      {% for f in fields %}<input type="hidden" name="field_{{ loop.index0 }}" id="origLab{{ loop.index0 }}">{% endfor %}
+      <input type="hidden" name="new_0" id="editLab0">
+      {% for f in source_fields %}{% if loop.index0 > 0 %}
+      <div>
+        <label>{{ 'Total Amount' if f == 'Price' else f }}{{ ' *' if f in ('Department','Test Name','Price') }}</label>
+        {% if f == 'Price' %}
+          <input type="number" name="new_{{ loop.index0 }}" id="editLab{{ loop.index0 }}" min="0" step="0.01" required>
+        {% else %}
+          <input type="text" name="new_{{ loop.index0 }}" id="editLab{{ loop.index0 }}" list="labDl_{{ loop.index0 }}" {{ 'required' if f in ('Department','Test Name') }}>
+          <datalist id="labDl_{{ loop.index0 }}">{% for o in options[f] %}<option value="{{ o|e }}">{% endfor %}</datalist>
+        {% endif %}
+      </div>
+      {% endif %}{% endfor %}
+      <div><label>Share Type *</label><select name="share_type" id="editLabShareType" required><option value="Cash">Cash</option><option value="Percentage">Percentage</option></select></div>
+      <div><label>Doctor Share *</label><input type="number" name="doctor_share" id="editLabDoctorShare" min="0" step="0.01" required></div>
+      <div><label>Hospital Share</label><input type="number" id="editLabHospitalShare" class="ro" readonly tabindex="-1"></div>
+      <div class="modal-actions"><button type="button" class="primary" onclick="closeLabEdit()">Cancel</button><button class="primary" type="submit">Update Lab Entry</button></div>
+    </form></div></div>
+</section>
+<style>
+#editLabModal .modal-card{width:min(860px,96vw);max-height:90vh;overflow-y:auto;padding:24px}
+#editLabModal .edit-rate-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:850px){ #editLabModal .edit-rate-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){ #editLabModal .edit-rate-form{grid-template-columns:1fr}}
+</style>
+<style>
+.test-master-form{display:grid!important;grid-template-columns:repeat(3,minmax(190px,1fr));gap:14px!important;align-items:end}
+.test-master-form>div{min-width:0}.test-master-form select,.test-master-form input{width:100%;min-width:0}.test-master-form>button{align-self:end;justify-self:start}
+.test-master-form input[readonly]{background:#f1f3f5;color:#495057}
+@media(max-width:850px){.test-master-form{grid-template-columns:repeat(2,minmax(150px,1fr))}}@media(max-width:560px){.test-master-form{grid-template-columns:1fr}}
+.table-wrap{overflow-x:auto}.table-wrap table{min-width:1800px}
+</style>
+<script>
+(function () {
+  const form=document.getElementById('testMasterForm'); if(!form)return;
+  const sourceRows={{ source_rows|tojson }}; const fields={{ source_fields|tojson }};
+  const deptSelect=form.querySelector('[data-field="Department"]');
+  const labSelect=form.querySelector('[data-field="Test Name"]');
+  const parameterSelect=form.querySelector('[data-field="Parameter Name"]');
+  const unitSelect=form.querySelector('[data-field="Unit"]');
+  const referenceSelect=form.querySelector('[data-field="Biological Reference Interval"]');
+  const priceSelect=form.querySelector('[data-field="Price"]');
+  const shareType=document.getElementById('shareType'), doctorShare=document.getElementById('doctorShare'), hospitalShare=document.getElementById('hospitalShare');
+  const selects=Array.from(form.querySelectorAll('select[data-field]'));
+  const deptIndex=fields.indexOf('Department'), labIndex=fields.indexOf('Test Name'), parameterIndex=fields.indexOf('Parameter Name'), unitIndex=fields.indexOf('Unit'), referenceIndex=fields.indexOf('Biological Reference Interval');
+  function valueText(value){if(value===null||value===undefined)return '';if(typeof value==='number'&&Number.isInteger(value))return String(value);return String(value).trim();}
+  function distinctValues(rows,index){const result=[],seen=new Set();rows.forEach(row=>{const value=valueText(row[index]),key=value.toLocaleLowerCase();if(value&&!seen.has(key)){seen.add(key);result.push(value);}});return result;}
+  function setOptions(select,values,auto){const field=select.dataset.field,old=select.value,label=field==='Test Name'?'Test Name':field==='Price'?'Total Amount':field;select.replaceChildren(new Option('Select '+label,''));values.forEach(v=>select.add(new Option(v,v)));if(values.length===1&&auto)select.value=values[0];else if(values.includes(old))select.value=old;select.disabled=values.length===0;}
+  function rowsForSelectedLab(){const d=deptSelect.value,l=labSelect.value;return sourceRows.filter(row=>valueText(row[deptIndex])===d&&valueText(row[labIndex])===l);}
+  function refreshParameterDependentFields(){const parameter=parameterSelect.value,rows=rowsForSelectedLab().filter(row=>valueText(row[parameterIndex])===parameter);setOptions(unitSelect,parameter?distinctValues(rows,unitIndex):[],true);setOptions(referenceSelect,parameter?distinctValues(rows,referenceIndex):[],true);calculateHospitalShare();}
+  function refreshLabFields(){const rows=rowsForSelectedLab();selects.forEach(sel=>{const f=sel.dataset.field;if(f==='Department'||f==='Test Name'||f==='Unit'||f==='Biological Reference Interval')return;setOptions(sel,labSelect.value?distinctValues(rows,fields.indexOf(f)):[],true);});refreshParameterDependentFields();calculateHospitalShare();}
+  function refreshLabs(){const rows=deptSelect.value?sourceRows.filter(row=>valueText(row[deptIndex])===deptSelect.value):[];setOptions(labSelect,distinctValues(rows,labIndex),true);refreshLabFields();}
+  function calculateHospitalShare(){const total=parseFloat(priceSelect&&priceSelect.value),share=parseFloat(doctorShare.value);if(!Number.isFinite(total)||!Number.isFinite(share)||!shareType.value){hospitalShare.value='';return;}let doctorAmount=shareType.value==='Percentage'?total*share/100:share;hospitalShare.value=(total-doctorAmount).toFixed(2);}
+  deptSelect.addEventListener('change',refreshLabs);labSelect.addEventListener('change',refreshLabFields);parameterSelect.addEventListener('change',refreshParameterDependentFields);
+  [priceSelect,shareType,doctorShare].forEach(el=>el&&el.addEventListener('change',calculateHospitalShare));doctorShare.addEventListener('input',calculateHospitalShare);
+  form.addEventListener('submit',function(e){const total=parseFloat(priceSelect.value),share=parseFloat(doctorShare.value);if(shareType.value==='Percentage'&&share>100){e.preventDefault();alert('Doctor Share percentage cannot exceed 100.');}else if(shareType.value==='Cash'&&share>total){e.preventDefault();alert('Doctor Share cannot exceed Total Amount.');}});
+  refreshLabs();
+})();
+</script>
+<script>
+(function(){
+  const ids=[...Array(15).keys()];
+  const total=document.getElementById('editLab7'),type=document.getElementById('editLabShareType'),ds=document.getElementById('editLabDoctorShare'),hs=document.getElementById('editLabHospitalShare');
+  function calc(){const t=parseFloat(total.value),x=parseFloat(ds.value);if(!Number.isFinite(t)||!Number.isFinite(x)){hs.value='';return;}hs.value=(t-(type.value==='Percentage'?t*x/100:x)).toFixed(2);}
+  [total,ds].forEach(e=>e.addEventListener('input',calc));type.addEventListener('change',calc);
+  window.editLab=function(btn){
+    const v=JSON.parse(btn.dataset.vals);
+    ids.forEach(i=>{const o=document.getElementById('origLab'+i);if(o)o.value=v[i]==null?'':String(v[i]);});
+    for(let i=0;i<=11;i++){const e=document.getElementById('editLab'+i);if(e)e.value=v[i]==null?'':String(v[i]);}
+    type.value=v[12]==='Percentage'?'Percentage':'Cash';ds.value=v[13]==null?'':v[13];
+    calc();document.getElementById('editLabModal').hidden=false;document.getElementById('editLab1').focus();
+  };
+  window.closeLabEdit=function(){document.getElementById('editLabModal').hidden=true;};
+  document.getElementById('labEditForm').addEventListener('submit',function(e){const t=parseFloat(total.value),x=parseFloat(ds.value);
+    if(type.value==='Percentage'&&x>100){e.preventDefault();alert('Doctor Share percentage cannot exceed 100.');}
+    else if(type.value==='Cash'&&x>t){e.preventDefault();alert('Doctor Share cannot exceed Total Amount.');}});
+})();
+</script>
+{% endblock %}

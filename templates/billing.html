@@ -1,0 +1,348 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card">
+  <div class="head"><div><h1>{{ 'Inpatient' if inpatient_mode else 'Outpatient' }}</h1><p>Create a patient bill using items from Item Master and rates from Cost/Rate Master.</p></div>{% if not inpatient_mode %}<span class="live">Next Bill: <strong>{{next_bill}}</strong></span>{% endif %}</div>
+
+  <form class="search search-three" method="post" action="{{ '/bill-inpatient' if inpatient_mode else '/bill-outpatient' }}">
+    <div><label>UHID</label><input name="uhid" maxlength="20" placeholder="Example: AMC25" value="{{searched_uhid}}"></div>
+    <div><label>Patient Name</label><input name="patient_name" maxlength="120" placeholder="Enter patient name" value="{{searched_name}}"></div>
+    <div><label>Mobile</label><input name="mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" value="{{searched_mobile}}"></div>
+    <button class="primary search-btn" type="submit">Search Patient</button>
+  </form>
+  <p id="billingPatientCheck" class="search-help">Search using UHID, Patient Name, Mobile, or any combination. Multiple entries must all match.</p>
+
+  {% if search_results and not patient %}
+  <h2>Search Results</h2>
+  <div class="table-wrap"><table><thead><tr><th>UHID</th><th>Patient Name</th><th>Mobile</th><th>Age</th><th>Gender</th><th>City/Town</th><th>Action</th></tr></thead><tbody>
+  {% for row in search_results %}<tr><td>{{row['UHID']}}</td><td>{{row['PatientName']}}</td><td>{{row['Mobile']}}</td><td>{{row['Age']}}</td><td>{{row['Gender']}}</td><td>{{row['City/Town']}}</td><td><a class="primary small-btn" href="{{ ('/bill-inpatient?uhid=' if inpatient_mode else '/bill-outpatient?uhid=') ~ row['UHID'] }}">Select</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+
+  {% if patient %}
+  <h2>Patient Details</h2>
+  <div class="patient-grid">
+    <div><small>UHID</small><strong>{{patient['UHID']}}</strong></div><div><small>Patient Name</small><strong>{{patient['PatientName']}}</strong></div><div><small>Mobile</small><strong>{{patient['Mobile']}}</strong></div><div><small>Age</small><strong>{{patient['Age']}}</strong></div><div><small>Gender</small><strong>{{patient['Gender']}}</strong></div><div><small>City/Town</small><strong>{{patient['City/Town']}}</strong></div>
+  </div>
+
+  <div class="bill-layout">
+    <div>
+      <h2>New Bill</h2>
+      <form id="billForm" method="post" action="{{url_for('save_bill')}}">
+        <input type="hidden" name="billing_mode" value="{{ 'inpatient' if inpatient_mode else 'outpatient' }}">
+        <input type="hidden" name="uhid" value="{{patient['UHID']}}">
+        <input type="hidden" name="bill_items" id="billItems">
+        <div class="bill-add-row">
+          <div><label>Doctor Name *</label><select id="billDoctor" name="bill_doctor" required><option value="">Select Doctor</option>{% for d in doctors %}<option value="{{d|e}}">{{d}}</option>{% endfor %}</select></div>
+          <div><label>Item *</label><select id="billItem" disabled><option value="">Select Doctor First</option>{% for r in rates %}{% set item_lower = r['Item']|string|lower %}{% if patient_type == 'IP' and not inpatient_mode %}{% if item_lower == 'advance' %}<option value="{{r['Item']|e}}" data-doctor="{{r['Doctor Name']|e}}" data-category="{{r['Category']|e}}" data-rate="{{r['Cost/Rate']}}">{{r['Item']}}</option>{% endif %}{% else %}{% if item_lower == 'admission' %}{% if patient_type == 'OP' %}<option value="{{r['Item']|e}}" data-doctor="{{r['Doctor Name']|e}}" data-category="{{r['Category']|e}}" data-rate="{{r['Cost/Rate']}}">{{r['Item']}}</option>{% endif %}{% elif item_lower == 'discharge' %}{% if patient_type == 'IP' %}<option value="{{r['Item']|e}}" data-doctor="{{r['Doctor Name']|e}}" data-category="{{r['Category']|e}}" data-rate="{{r['Cost/Rate']}}">{{r['Item']}}</option>{% endif %}{% elif item_lower == 'advance' %}{% if patient_type == 'IP' and not inpatient_mode %}<option value="{{r['Item']|e}}" data-doctor="{{r['Doctor Name']|e}}" data-category="{{r['Category']|e}}" data-rate="{{r['Cost/Rate']}}">{{r['Item']}}</option>{% endif %}{% else %}<option value="{{r['Item']|e}}" data-doctor="{{r['Doctor Name']|e}}" data-category="{{r['Category']|e}}" data-rate="{{r['Cost/Rate']}}">{{r['Item']}}</option>{% endif %}{% endif %}{% endfor %}{% for n in master_items %}{% set nl = n|lower %}{% if patient_type == 'IP' and not inpatient_mode %}{% if nl == 'advance' %}<option value="" disabled hidden data-placeholder="1" data-name="{{n|e}}">{{n}} (no rate set for this doctor)</option>{% endif %}{% elif nl == 'admission' %}{% if patient_type == 'OP' %}<option value="" disabled hidden data-placeholder="1" data-name="{{n|e}}">{{n}} (no rate set for this doctor)</option>{% endif %}{% elif nl == 'discharge' %}{% if patient_type == 'IP' %}<option value="" disabled hidden data-placeholder="1" data-name="{{n|e}}">{{n}} (no rate set for this doctor)</option>{% endif %}{% elif nl == 'advance' %}{% else %}<option value="" disabled hidden data-placeholder="1" data-name="{{n|e}}">{{n}} (no rate set for this doctor)</option>{% endif %}{% endfor %}{% if not (patient_type == 'IP' and not inpatient_mode) %}{% for l in lab_items %}<option value="{{l['name']|e}}" data-doctor="" data-lab="1" data-category="Lab" data-rate="{{l['rate']}}">{{l['name']}}</option>{% endfor %}{% endif %}</select></div>
+          <div><label>Quantity *</label><input id="billQty" type="number" min="1" max="10000" step="1" value="1" inputmode="numeric" required></div>
+          <div><label>Cost/Rate</label><input id="billRate" class="ro" type="number" min="0" step="1" readonly></div>
+          <div class="bill-add-button"><button type="button" class="primary" onclick="addBillItem()">Add Item</button></div>
+        </div>
+        <div class="table-wrap bill-table-wrap"><table id="billTable"><thead><tr><th>#</th><th>Item</th><th>Doctor</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Action</th></tr></thead><tbody id="billBody"><tr id="billEmpty"><td colspan="7" class="empty">No items added to this bill.</td></tr></tbody><tfoot><tr><th colspan="4" style="text-align:right">Subtotal</th><th id="billSubtotal">₹0.00</th><th></th></tr></tfoot></table></div>
+        <div class="discount-row payment-fields-grid" {% if inpatient_mode %}style="display:none"{% endif %}>
+          <div><label>Payment Method *</label><select name="payment_method" id="paymentMethod" {% if not inpatient_mode %}required{% endif %}><option value="">Select Payment Method</option><option value="UPI">UPI</option><option value="CASH">Cash</option></select></div>
+          <div><label>Discount Type</label><select id="discountType" name="discount_type"><option value="" selected>Select Discount Type</option><option value="PERCENTAGE">Percentage</option><option value="AMOUNT">Amount</option></select></div>
+          <div><label>Discount</label><input id="discount" name="discount" inputmode="decimal" value="0" min="0" step="0.01" placeholder="Enter discount"></div>
+          <div><label>Discount Value</label><input id="discountAmount" class="ro" readonly></div>
+          {% if patient_type == 'OP' and not inpatient_mode %}
+          <input type="hidden" name="payment_type" id="paymentType" value="Full">
+          <input type="hidden" name="paid" id="paidAmount" value="0">
+          <input type="hidden" id="balanceAmount" value="₹0.00">
+          {% else %}
+          <div><label>Payment Type *</label><select name="payment_type" id="paymentType" required><option value="" selected>Select Payment Type</option><option value="Full">Full</option><option value="Partial">Partial</option></select></div>
+          <div><label>Paid</label><input name="paid" id="paidAmount" inputmode="decimal" value="0" placeholder="Amount paid"></div>
+          <div><label>Balance</label><input id="balanceAmount" class="ro" readonly value="₹0.00"></div>
+          {% endif %}
+          <div class="final-amount-field"><label>Final Amount</label><input id="finalAmount" class="ro final-total" readonly></div>
+        </div>
+        <style>.payment-fields-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.payment-fields-grid>div{min-width:0}.payment-fields-grid .final-amount-field{grid-column:4;justify-self:end;width:100%}.final-total{text-align:right}@media(max-width:800px){.payment-fields-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.payment-fields-grid .final-amount-field{grid-column:2}}@media(max-width:480px){.payment-fields-grid{grid-template-columns:1fr}.payment-fields-grid .final-amount-field{grid-column:1}}</style>
+        <button id="saveBillBtn" class="primary full" type="submit">{{ 'Save' if inpatient_mode else ('Save Advance Payment' if patient_type == 'IP' else 'Save & Print Bill') }}</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</section>
+<script>
+let billItems=[];
+window.inpatientMode={{ 'true' if inpatient_mode else 'false' }};
+(function setupBillingPatientBlurCheck(){
+ const form=document.querySelector('form.search-three');
+ const fields=['uhid','patient_name','mobile'].map(n=>form?.querySelector(`[name="${n}"]`)).filter(Boolean);
+ const message=document.getElementById('billingPatientCheck');
+ if(!form||!fields.length||!message)return;
+ let requestNo=0;
+ async function validateOnBlur(){
+  const values={uhid:form.querySelector('[name="uhid"]')?.value.trim()||'',patient_name:form.querySelector('[name="patient_name"]')?.value.trim()||'',mobile:form.querySelector('[name="mobile"]')?.value.trim()||''};
+  if(!values.uhid&&!values.patient_name&&!values.mobile){message.textContent='Search using UHID, Patient Name, Mobile, or any combination. Multiple entries must all match.';message.dataset.valid='';return;}
+  const n=++requestNo; message.textContent='Checking patient type…';
+  const params=new URLSearchParams({...values,mode:window.inpatientMode?'inpatient':'outpatient'});
+  try{
+   const response=await fetch('/api/billing-patient-check?'+params.toString(),{headers:{'Accept':'application/json'}});
+   const data=await response.json(); if(n!==requestNo)return;
+   message.textContent=data.ok?'Search using UHID, Patient Name, Mobile, or any combination. Multiple entries must all match.':''; message.dataset.valid=data.ok?'true':'false';
+   if(data.ok){fields.forEach(field=>window.clearInlineError(field));}else{const target=fields.find(field=>field.value.trim())||fields[0];window.showInlineError(target,data.message||'Patient type does not match this billing screen.');}
+  }catch(e){if(n===requestNo){message.textContent='';message.dataset.valid='false';window.showInlineError(document.activeElement&&fields.includes(document.activeElement)?document.activeElement:fields[0],'Unable to check patient type. Please try again.');}}
+ }
+ fields.forEach(el=>el.addEventListener('blur',validateOnBlur));
+ form.addEventListener('submit',e=>{if(message.dataset.valid==='false'){e.preventDefault();const target=fields.find(f=>f.value.trim())||fields[0];window.showInlineError(target,'Please correct the patient search validation before continuing.');target.focus();}});
+})();
+function filterItemsForDoctor(){
+ const doctor=(document.getElementById('billDoctor')?.value||'').trim().toLowerCase();
+ const select=document.getElementById('billItem'); if(!select)return;
+ // No item can be selected until a doctor is chosen.
+ select.disabled=!doctor;
+ const first=select.options[0];
+ if(first){first.textContent=doctor?'Select Item':'Select Doctor First';first.hidden=false;first.disabled=false;}
+ [...select.options].forEach((option,index)=>{
+   if(index===0)return;
+   // Hide all placeholder/master/lab-only entries. Only actual Cost/Rate Master
+   // rows assigned to the currently selected doctor are eligible for billing.
+   if(option.dataset.placeholder==='1'){
+     option.hidden=true; option.disabled=true; return;
+   }
+   const optionDoctor=(option.dataset.doctor||'').trim().toLowerCase();
+   const matches=!!doctor && !!optionDoctor && optionDoctor===doctor;
+   option.hidden=!matches;
+   option.disabled=!matches;
+ });
+ // Clear the selection on every doctor change so a previous doctor's item
+ // cannot remain selected or be added accidentally.
+ select.value='';
+ refreshBillRate();
+}
+
+function currentItemOption(){const s=document.getElementById('billItem');return s.options[s.selectedIndex]}
+function selectedBillRate(){const o=currentItemOption();if(!o||!o.value)return 0;if(o.value.trim().toLowerCase()==='advance'){const entered=parseFloat(document.getElementById('billRate')?.value||'0');return Number.isFinite(entered)&&entered>=0?entered:0;}const base=parseFloat(o.dataset.rate||0);return o.value.trim().toLowerCase()==='review'&&window.reviewFree?0:base}
+function refreshBillRate(){const o=currentItemOption(),el=document.getElementById('billRate');if(!el)return;if(!o||!o.value){el.value='';el.readOnly=true;el.classList.add('ro');el.dataset.item='';window.advanceBalance=null;return;}const item=o.value.trim().toLowerCase();const r=(item==='review'&&window.reviewFree)?0:parseFloat(o.dataset.rate||'0');if(item==='advance'){el.readOnly=true;el.classList.add('ro');if(el.dataset.item!=='advance')el.value=String(r||0);el.dataset.item='advance';}else{el.readOnly=true;el.classList.add('ro');el.value=String(r||0);el.dataset.item=item;window.advanceBalance=null;}}
+document.getElementById('billRate')?.addEventListener('input',function(){if(currentItemOption()?.value.trim().toLowerCase()==='advance'){renderBill();}})
+const reviewLogicEnabled={{ 'true' if review_logic_enabled else 'false' }};
+function updateReviewAvailability(available){
+ const s=document.getElementById('billItem');
+ if(!s)return;
+ const consultation=[...s.options].find(o=>o.value.trim().toLowerCase()==='consultation');
+ const review=[...s.options].find(o=>o.value.trim().toLowerCase()==='review');
+ // When the logic is disabled, Consultation and Review are both available normally.
+ if(!reviewLogicEnabled){
+   if(consultation){consultation.hidden=false;consultation.disabled=false;}
+   if(review){review.hidden=false;review.disabled=false;}
+   return;
+ }
+ const doctor=(document.getElementById('billDoctor')?.value||'').trim().toLowerCase();
+ const alreadyReviewed=!!doctor && billItems.some(x=>String(x.item||'').trim().toLowerCase()==='review' && String(x.doctor_name||'').trim().toLowerCase()===doctor);
+ // For a doctor with a qualifying recent consultation, offer Review instead of Consultation.
+ // Once Review is added for that doctor, hide both options until this bill is saved.
+ const hideBoth=!!available && alreadyReviewed;
+ if(consultation){
+   consultation.hidden=!!available;
+   consultation.disabled=!!available;
+   if(available && s.value.trim().toLowerCase()==='consultation')s.value='';
+ }
+ const showReview=!!available && !alreadyReviewed;
+ if(review){
+   review.hidden=!showReview;
+   review.disabled=!showReview;
+   if(!showReview && s.value.trim().toLowerCase()==='review')s.value='';
+ }
+ if(hideBoth && (s.value.trim().toLowerCase()==='consultation'||s.value.trim().toLowerCase()==='review'))s.value='';
+}
+async function checkLastConsultation(){
+ if(!reviewLogicEnabled){
+   window.reviewFree=false;
+   updateReviewAvailability(false);
+   refreshBillRate();
+   return;
+ }
+ const doctor=document.getElementById('billDoctor')?.value||'';
+ const uhid=document.querySelector('input[name=uhid]')?.value||'';
+ if(!doctor||!uhid){window.reviewFree=false;updateReviewAvailability(false);refreshBillRate();return;}
+ try{
+   const r=await fetch(`{{url_for('consultation_check')}}?uhid=${encodeURIComponent(uhid)}&doctor=${encodeURIComponent(doctor)}`);
+   const data=await r.json();
+   window.reviewFree=!!data.review_free;
+   window.reviewDays=data.review_max_days;
+   updateReviewAvailability(window.reviewFree);
+   refreshBillRate();
+ }catch(err){
+   window.reviewFree=false;
+   updateReviewAvailability(false);
+   refreshBillRate();
+   console.error('Consultation date check failed',err);
+ }
+}
+function selectedQuantity(){const el=document.getElementById('billQty');const q=parseInt(el?.value||'1',10);return Number.isInteger(q)&&q>=1&&q<=10000?q:1}
+async function addBillItem(){
+ const s=document.getElementById('billItem'), item=s.value, selected=s.options[s.selectedIndex];
+ const rate=selectedBillRate(), category=selected?.dataset.category||'', quantity=selectedQuantity();
+ const doctor=(document.getElementById('billDoctor')?.value||'').trim();
+ if(!doctor){alert('Please select a doctor for this bill.');return}
+ if(!item){alert('Please select an item.');return}
+ if(billItems.some(x=>x.item.toLowerCase()==='discharge')){alert('Discharge must be billed alone. Remove the Discharge item before adding other items.');s.value='';refreshBillRate();return}
+ if(billItems.some(x=>x.item.toLowerCase()==='advance')){alert('Advance must be billed alone. Remove the Advance item before adding other items.');s.value='';refreshBillRate();return}
+ if(item.toLowerCase()==='advance'&&billItems.length){alert('Advance must be billed alone. Remove the other items from the list before adding Advance.');s.value='';refreshBillRate();return}
+ if(item.toLowerCase()==='discharge'&&billItems.length){alert('Discharge must be billed alone. Remove the other items from the list before adding Discharge.');s.value='';refreshBillRate();return}
+ if(item.toLowerCase()==='discharge'&&window.admissionDoctor&&doctor.toLowerCase()!==window.admissionDoctor.toLowerCase()){alert('Discharge must be billed with the same Doctor as the Admission bill ('+window.admissionDoctor+').');return}
+ if(item.toLowerCase()==='discharge'){
+   const uhid='{{ patient["UHID"] if patient else "" }}';
+   try{
+     const resp=await fetch('{{ url_for("discharge_balance") }}?uhid='+encodeURIComponent(uhid),{headers:{'Accept':'application/json'}});
+     if(!resp.ok) throw new Error('balance request failed');
+     const data=await resp.json();
+     const balance=Number(data&&data.balance||0);
+     window.admissionDoctor=(data&&data.doctor)||window.admissionDoctor||'';
+     if(balance>0){alert('Dont allow for discharge since we have outstanding (Rs. '+balance.toLocaleString('en-IN',{maximumFractionDigits:2})+')');s.value='';refreshBillRate();return}
+   }catch(err){alert('Unable to verify Billing Summary balance. Please try again.');return}
+ }
+ const qtyRaw=document.getElementById('billQty')?.value||'';
+ if(!/^\d+$/.test(qtyRaw)||quantity<1||quantity>10000){alert('Please enter a quantity between 1 and 10000.');return}
+ if(item.toLowerCase()==='advance' && (!Number.isFinite(rate)||rate<0||!Number.isInteger(rate))){alert('Please enter a whole-number Advance amount.');return}
+ const existing=billItems.find(x=>x.item.toLowerCase()===item.toLowerCase() && (x.doctor_name||'').toLowerCase()===doctor.toLowerCase());
+ if(existing){
+   existing.quantity=Math.min(10000, existing.quantity+quantity);
+ } else billItems.push({item,category,doctor_name:doctor,quantity,rate});
+ renderBill(); s.value=''; document.getElementById('billQty').value='1'; updateReviewAvailability(!!window.reviewFree); refreshBillRate();
+}
+function removeBillItem(i){billItems.splice(i,1);renderBill();updateReviewAvailability(!!window.reviewFree);}
+function renderBill(){
+ const body=document.getElementById('billBody'); body.innerHTML=''; let total=0;
+ billItems.forEach((x,i)=>{const amount=x.rate*x.quantity;total+=amount;const tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td>${escapeHtml(x.item)}</td><td>${escapeHtml(x.doctor_name||'')}</td><td>${x.quantity}</td><td>₹${x.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}</td><td>₹${amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</td><td><button type="button" class="delete" onclick="removeBillItem(${i})">Remove</button></td>`;body.appendChild(tr)});
+ if(!billItems.length){body.innerHTML='<tr><td colspan="7" class="empty">No items added to this bill.</td></tr>'}
+ document.getElementById('billSubtotal').textContent='₹'+total.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ calculateDiscount();
+ document.getElementById('billItems').value=JSON.stringify(billItems.map(x=>({item:x.item,quantity:x.quantity,doctor_name:x.doctor_name,rate:x.rate})));
+}
+function calculateDiscount(){
+ if(!document.getElementById('billForm'))return;
+ const subtotal=billItems.reduce((sum,x)=>sum+x.rate*x.quantity,0);
+ if(window.inpatientMode){
+  window.billTotalBeforePayment=subtotal;
+  const discountAmount=document.getElementById('discountAmount'); if(discountAmount)discountAmount.value='₹0.00';
+  const finalAmount=document.getElementById('finalAmount'); if(finalAmount)finalAmount.value='₹'+subtotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const paidAmount=document.getElementById('paidAmount'); if(paidAmount)paidAmount.value='0';
+  const balanceAmount=document.getElementById('balanceAmount'); if(balanceAmount)balanceAmount.value='₹'+subtotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('billItems').value=JSON.stringify(billItems.map(x=>({item:x.item,quantity:x.quantity,doctor_name:x.doctor_name,rate:x.rate})));
+  return;
+ }
+ const type=document.getElementById('discountType')?.value||''; const raw=parseFloat(document.getElementById('discount')?.value||'0'); const discount=Number.isFinite(raw)&&raw>=0?raw:0; const discountAmount=type==='PERCENTAGE'?subtotal*discount/100:(type==='AMOUNT'?discount:0); const safeDiscount=Math.min(discountAmount,subtotal); let billTotal=Math.max(0,subtotal-safeDiscount); let final=billTotal; window.billTotalBeforePayment=billTotal;
+ document.getElementById('discountAmount').value='₹'+safeDiscount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const dFull=billItems.length===1&&billItems[0].item.toLowerCase()==='discharge'&&final>0; const ptEl=document.getElementById('paymentType');
+ if(ptEl){ if(dFull){ptEl.value='Full';ptEl.style.pointerEvents='none';ptEl.style.background='#eef1f5';ptEl.tabIndex=-1;ptEl.setAttribute('aria-readonly','true');} else {ptEl.style.pointerEvents='';ptEl.style.background='';ptEl.tabIndex=0;ptEl.removeAttribute('aria-readonly');} }
+ const payType=document.getElementById('paymentType')?.value||'', paidEl=document.getElementById('paidAmount'); let paid=0;
+ if(payType==='Full'){paid=final;if(paidEl)paidEl.value=final.toFixed(2);if(paidEl)paidEl.readOnly=true;}
+ else if(payType==='Unpaid'){paid=0;if(paidEl)paidEl.value='0';if(paidEl)paidEl.readOnly=true;final=0;}
+ else if(payType==='Partial'){if(paidEl)paidEl.readOnly=false;const raw=parseFloat(paidEl?.value||'0');paid=Number.isFinite(raw)&&raw>=0?raw:0;final=paid;}
+ document.getElementById('finalAmount').value='₹'+final.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const dischargeOnly=billItems.length===1&&billItems[0].item.toLowerCase()==='discharge'; const zd=dischargeOnly&&final===0; window.zeroDischarge=zd; window.dischargeOnly=dischargeOnly;
+ const unpaidSelected=payType==='Unpaid'; [['paymentMethod','Payment Method'],['paymentType','Payment Type']].forEach(([id,txt])=>{const el=document.getElementById(id); if(!el)return; el.required=id==='paymentMethod'?(!dischargeOnly&&!unpaidSelected):!dischargeOnly; const lb=el.parentElement&&el.parentElement.querySelector('label'); if(lb) lb.textContent=txt+((id==='paymentMethod'&&unpaidSelected)||dischargeOnly?'':' *');});
+ document.getElementById('balanceAmount').value='₹'+(payType?Math.max(0,billTotal-paid):0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+document.getElementById('billDoctor')?.addEventListener('change',filterItemsForDoctor);document.getElementById('billDoctor')?.addEventListener('change',checkLastConsultation);document.getElementById('billDoctor')?.addEventListener('change',function(){const bi=document.getElementById('billItem');if(bi&&['discharge','advance'].includes(bi.value.trim().toLowerCase()))bi.dispatchEvent(new Event('change'));});filterItemsForDoctor();// For an inpatient opened from Outpatient Billing, prepare the form for Advance immediately after Search Patient loads the details.
+async function prepareInpatientAdvanceBilling(){
+ if(window.inpatientMode || '{{ patient_type }}'!=='IP') return;
+ const doctorSelect=document.getElementById('billDoctor');
+ const itemSelect=document.getElementById('billItem');
+ const uhid='{{ patient["UHID"] if patient else "" }}';
+ if(!doctorSelect||!itemSelect||!uhid) return;
+ try{
+  const response=await fetch('{{ url_for("discharge_balance") }}?uhid='+encodeURIComponent(uhid),{headers:{'Accept':'application/json'}});
+  if(!response.ok) throw new Error('balance request failed');
+  const data=await response.json();
+  window.admissionDoctor=(data&&data.doctor)||'';
+  if(data&&data.has_admission===false){alert('Advance is available only after the patient has an Admission bill.');return;}
+  if(!window.admissionDoctor){alert('The Admission doctor could not be found for this patient. Please check the Admission bill.');return;}
+  const doctorOption=Array.from(doctorSelect.options).find(o=>o.value.trim().toLowerCase()===window.admissionDoctor.trim().toLowerCase());
+  if(!doctorOption){alert('The Admission doctor ('+window.admissionDoctor+') is not available in Doctor Master. Please add or check the doctor before taking an advance payment.');return;}
+  doctorSelect.value=doctorOption.value;
+  filterItemsForDoctor();
+  const advanceOption=Array.from(itemSelect.options).find(o=>o.value.trim().toLowerCase()==='advance');
+  if(!advanceOption){alert('Please add Advance to Cost/Rate Master before taking an advance payment.');return;}
+  advanceOption.hidden=false; advanceOption.disabled=false; itemSelect.value=advanceOption.value;
+  const balance=Number(data&&data.balance||0);
+  window.advanceBalance=balance;
+  refreshBillRate();
+  const rateEl=document.getElementById('billRate');
+  if(rateEl){rateEl.value=String(Math.max(0,Math.floor(balance)));rateEl.readOnly=true;rateEl.classList.add('ro');rateEl.dataset.item='advance';}
+  const qty=document.getElementById('billQty'); if(qty){qty.value='1';qty.readOnly=true;qty.classList.add('ro');}
+  // In this workflow, only Advance is available; the user can adjust the amount and click Add Item.
+  itemSelect.disabled=true;
+  doctorSelect.disabled=true;
+  const addButton=document.querySelector('.bill-add-button button'); if(addButton) addButton.textContent='Add Advance';
+  if(balance<=0){alert('No outstanding balance is available in Billing Summary (Total - Amount Paid) for this patient.');}
+ }catch(err){alert('Unable to prepare inpatient Advance payment. Please try again.');}
+}
+document.getElementById('billItem')?.addEventListener('change',function(){
+  const sel=this;
+  if(sel.value && billItems.some(x=>x.item.toLowerCase()==='discharge')){alert('Discharge must be billed alone. Remove the Discharge item before adding other items.');sel.value='';refreshBillRate();return}
+  if(sel.value && billItems.some(x=>x.item.toLowerCase()==='advance')){alert('Advance must be billed alone. Remove the Advance item before adding other items.');sel.value='';refreshBillRate();return}
+  if(sel.value.trim().toLowerCase()==='advance' && billItems.length){alert('Advance must be billed alone. Remove the other items from the bill.');sel.value='';refreshBillRate();return}
+  if(sel.value.trim().toLowerCase()==='discharge' && billItems.length){alert('Discharge must be billed alone. Remove the other items from the bill.');sel.value='';refreshBillRate();return}
+  if(sel.value.trim().toLowerCase()==='advance'){
+   // Lock Cost/Rate until the Billing Summary confirms a positive outstanding balance.
+   window.advanceBalance=null;
+   refreshBillRate();
+   const uhid='{{ patient["UHID"] if patient else "" }}';
+   fetch('{{ url_for("discharge_balance") }}?uhid='+encodeURIComponent(uhid),{headers:{'Accept':'application/json'}})
+    .then(r=>r.json()).then(d=>{
+      if(sel.value.trim().toLowerCase()!=='advance') return;
+      const balance=Number(d&&d.balance||0);
+      window.admissionDoctor=(d&&d.doctor)||'';
+      if(d&&d.has_admission===false){alert('Advance is available only after the patient has an Admission bill.');sel.value='';refreshBillRate();return}
+      const doctorSelect=document.getElementById('billDoctor');
+      if(window.admissionDoctor && doctorSelect){
+        const doctorOption=Array.from(doctorSelect.options).find(o=>o.value.trim().toLowerCase()===window.admissionDoctor.toLowerCase());
+        if(doctorOption){
+          doctorSelect.value=doctorOption.value;
+          filterItemsForDoctor();
+          checkLastConsultation();
+        } else {
+          alert('The Admission doctor ('+window.admissionDoctor+') is not available in the Doctor Master. Please add or check the doctor before taking an advance payment.');
+          sel.value=''; refreshBillRate(); return;
+        }
+      }
+      if(balance<=0){alert('No outstanding balance is available in Billing Summary (Total - Amount Paid) for this patient.');sel.value='';refreshBillRate();return}
+      window.advanceBalance=balance;
+      // Default Advance Cost/Rate to Billing Summary's current Amount to be Paid.
+      // Keep the field editable so staff can enter a smaller advance amount if needed.
+      const rateEl=document.getElementById('billRate');
+      if(rateEl && sel.value.trim().toLowerCase()==='advance'){
+        window.advanceBalance=balance;
+        rateEl.readOnly=true;
+        rateEl.classList.add('ro');
+        rateEl.value=String(Math.max(0,Math.floor(balance)));
+        rateEl.dataset.item='advance';
+        renderBill();
+        if(typeof calculateDiscount==='function') calculateDiscount();
+      }
+    }).catch(()=>{alert('Unable to verify Billing Summary balance. Please try again.');sel.value='';refreshBillRate();});
+  }
+  if(sel.value.trim().toLowerCase()==='discharge'){
+   const uhid='{{ patient["UHID"] if patient else "" }}';
+   fetch('{{ url_for("discharge_balance") }}?uhid='+encodeURIComponent(uhid),{headers:{'Accept':'application/json'}})
+    .then(r=>r.json()).then(d=>{
+      if(sel.value.trim().toLowerCase()!=='discharge') return;
+      window.admissionDoctor=(d&&d.doctor)||'';
+      if(d&&d.has_admission===false){alert('No Admission bill found for UHID '+uhid+'. Discharge can be billed only after Admission.');sel.value='';refreshBillRate();return}
+      const curDoc=(document.getElementById('billDoctor')?.value||'').trim();
+      if(window.admissionDoctor && curDoc.toLowerCase()!==window.admissionDoctor.toLowerCase()){
+        alert('Discharge must be billed with the same Doctor as the Admission bill ('+window.admissionDoctor+') for UHID '+uhid+'. Please select that Doctor.');
+        sel.value=''; refreshBillRate(); return;
+      }
+      const balance=Number(d&&d.balance||0);
+      if(balance>0){
+        alert('Dont allow for discharge since we have outstanding (Rs. '+balance.toLocaleString('en-IN',{maximumFractionDigits:2})+')');
+        sel.value='';
+        refreshBillRate();
+        return;
+      }
+    }).catch(()=>{});
+  }
+  refreshBillRate();
+ });updateReviewAvailability(false);
+function syncDiscountTypeLock(){const pm=document.getElementById('paymentMethod'),dt=document.getElementById('discountType');if(!dt)return;const locked=!(pm&&pm.value);dt.style.pointerEvents=locked?'none':'';dt.style.background=locked?'#eef1f5':'';dt.tabIndex=locked?-1:0;if(locked)dt.setAttribute('aria-readonly','true');else dt.removeAttribute('aria-readonly');}
+document.getElementById('paymentMethod')?.addEventListener('change',syncDiscountTypeLock);syncDiscountTypeLock();
+function syncDiscountRequired(){const dt=document.getElementById('discountType'),d=document.getElementById('discount');if(!dt||!d)return;const need=!!dt.value;d.required=need;const lb=d.parentElement&&d.parentElement.querySelector('label');if(lb)lb.textContent='Discount'+(need?' *':'');}
+document.getElementById('discountType')?.addEventListener('change',function(){syncDiscountRequired();calculateDiscount();});syncDiscountRequired();
+if(!window.inpatientMode && '{{ patient_type }}'==='IP') prepareInpatientAdvanceBilling();
+document.getElementById('paymentType')?.addEventListener('change',calculateDiscount);document.getElementById('paidAmount')?.addEventListener('input',function(){if(document.getElementById('paymentType')?.value==='Partial')calculateDiscount()});document.getElementById('discountType')?.addEventListener('change',calculateDiscount);document.getElementById('discount')?.addEventListener('input',calculateDiscount);refreshBillRate();calculateDiscount();
+document.getElementById('billForm')?.addEventListener('submit',e=>{const doctorField=document.getElementById('billDoctor'),itemField=document.getElementById('billItem');if(doctorField)doctorField.disabled=false;if(itemField)itemField.disabled=false;if(!document.getElementById('billDoctor')?.value){e.preventDefault();alert('Please select a doctor for this bill.');return}if(!billItems.length){e.preventDefault();alert('Please add at least one billing item.');return}if(!window.dischargeOnly&&!document.getElementById('paymentType')?.value){e.preventDefault();alert('Please select a Payment Type.');return}if(!window.inpatientMode)calculateDiscount();else calculateDiscount();if(!window.inpatientMode&&document.getElementById('paymentType')?.value==='Partial' && (parseFloat(document.getElementById('paidAmount').value||'0')<0 || parseFloat(document.getElementById('paidAmount').value||'0')>Number(window.billTotalBeforePayment||0))){e.preventDefault();alert('Paid amount must be between 0 and the bill total after discount.');return}document.getElementById('billItems').value=JSON.stringify(billItems.map(x=>({item:x.item,quantity:x.quantity,doctor_name:x.doctor_name,rate:x.rate})));document.getElementById('saveBillBtn').disabled=true;document.getElementById('saveBillBtn').textContent='Saving Bill...';})
+</script>
+{% endblock %}

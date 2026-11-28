@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card">
+  <div class="head"><div><h1>Cancel Bill</h1><p>Only bills dated today ({{ today.strftime('%d-%m-%Y') }}) can be cancelled. Previous-date bills cannot be cancelled.</p></div></div>
+  <form class="search search-three" method="get" action="{{ url_for('cancel_bill') }}">
+    <div><label>Bill Number *</label><input id="cancelBillNumber" name="bill_no" value="{{ bill_no }}" required placeholder="Enter bill number" autocomplete="off" aria-describedby="cancelBillCheckMessage"><small id="cancelBillCheckMessage" class="cancel-bill-check-message" role="status" aria-live="polite"></small></div>
+    <div><label>Bill Date</label><input value="{{ today.strftime('%d-%m-%Y') }} (today only)" readonly></div>
+    <button class="primary search-btn" type="submit">Search Bill</button>
+  </form>
+  {% if rows %}
+    {% set first = rows[0] %}
+    <h2>Bill Details</h2>
+    <div class="patient-grid">
+      <div><small>Bill Number</small><strong>{{ first['Bill No'] }}</strong></div>
+      <div><small>Bill Date</small><strong>{{ first['Bill Date'].strftime('%d-%m-%Y %H:%M') if first['Bill Date'] and first['Bill Date'].strftime is defined else first['Bill Date'] }}</strong></div>
+      <div><small>UHID</small><strong>{{ first['UHID'] }}</strong></div>
+      <div><small>Patient Name</small><strong>{{ first['Patient Name'] }}</strong></div>
+      <div><small>Status</small><strong>{{ first['Status'] or 'Active' }}</strong></div>
+      <div><small>Amount</small><strong>₹{{ '%.2f'|format(first['Final Amount']|float) }}</strong></div>
+    </div>
+    {% if (first['Status'] or 'Active')|lower != 'cancelled' %}
+      <form method="post" action="{{ url_for('cancel_bill') }}" onsubmit="return confirm('Cancel this bill? This action will mark all rows for this bill as Cancelled.');" class="cancel-bill-form">
+        <input type="hidden" name="bill_no" value="{{ first['Bill No'] }}"><input type="hidden" name="action" value="cancel">
+        <div class="cancel-remarks"><label>Reason for Cancellation * (mandatory)</label><textarea name="remarks" required maxlength="500" rows="3" placeholder="Explain why this bill is being cancelled"></textarea></div>
+        <div class="cancel-confirm-wrap"><button class="primary search-btn cancel-confirm-btn" type="submit">Confirm Bill Cancellation</button></div>
+      </form>
+    {% else %}<p class="alert error">This bill is already cancelled.</p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

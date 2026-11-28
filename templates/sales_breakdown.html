@@ -1,0 +1,51 @@
+{% extends 'base.html' %}{% block content %}
+<section class="card dashboard-card">
+  <div class="head">
+    <div><h1>{{title}}</h1><p>Sales split-up for {{display_start}} to {{display_end}}.</p></div>
+    <span class="live">Total: ₹{{'{:,.2f}'.format(total)}}</span>
+  </div>
+
+  <div class="dashboard-actions sales-breakdown-actions">
+    <a class="secondary" href="{{url_for('dashboard', start_date=start_date, end_date=end_date)}}">Back to Dashboard</a>
+    <a class="primary" href="{{url_for('sales_breakdown_pdf', scope=scope, value=value, start_date=start_date, end_date=end_date)}}">Download PDF</a>
+  </div>
+
+  {% set doctor_share_total = details | sum(attribute='Doctor Share') %}
+  {% set hospital_share_total = details | sum(attribute='Hospital Share') %}
+
+  <div class="table-wrap">
+    <table class="dashboard-table sales-breakdown-table">
+      <thead><tr><th>#</th><th>Date</th><th>Bill No</th><th>UHID</th><th>Patient Name</th><th>Item</th><th>Doctor</th><th>Category</th><th>Doctor Share</th><th>Hospital Share</th><th>{{amount_label}}</th></tr></thead>
+      <tbody>
+        {% for row in details %}
+        <tr>
+          <td>{{loop.index}}</td>
+          <td>{{row['Bill Date'].strftime('%d-%m-%Y') if row['Bill Date'] else ''}}</td>
+          <td>{{row['Bill No']}}</td>
+          <td>{{row['UHID']}}</td>
+          <td>{{row['Patient Name']}}</td>
+          <td>{{row['Item']}}</td>
+          <td>{{row['Doctor Name']}}</td>
+          <td>{{row['Category']}}</td>
+          <td class="money">₹{{'{:,.2f}'.format(row['Doctor Share'])}}</td>
+          <td class="money">₹{{'{:,.2f}'.format(row['Hospital Share'])}}</td>
+          <td class="money">₹{{'{:,.2f}'.format(row[amount_key])}}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11" class="empty">No sales found for the selected date range.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="8" style="text-align:right">Total</th>
+          <th class="money">₹{{'{:,.2f}'.format(doctor_share_total)}}</th>
+          <th class="money">₹{{'{:,.2f}'.format(hospital_share_total)}}</th>
+          <th class="money">₹{{'{:,.2f}'.format(total)}}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <p class="dashboard-note">The split-up amounts use the billed line amounts after applying the bill-level discount proportion, so the details reconcile with the selected dashboard sales total.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block content %}
+<section class="allotment-print-sheet">
+  <header class="allotment-print-header"><img src="{{url_for('static', filename='andavar_logo.jpeg')}}" alt="Hospital logo"><div><h1>{{bill_hospital_name}}</h1><div>{{bill_hospital_address}}</div><div>{{bill_hospital_contact}}</div></div></header>
+  <h2>Allotment History</h2>
+  <div class="allotment-print-meta allotment-patient-details">
+    <div><strong>UHID&nbsp;:</strong></div><div>{{rows[0]['UHID']}}</div><div><strong>Age/Sex/Type&nbsp;:</strong></div><div>{{patient_record.get('Age','-')}} / {{patient_record.get('Gender','-')}} / {{patient_type}}</div>
+    <div><strong>Patient Name&nbsp;:</strong></div><div>{{rows[0]['Patient Name']}}</div><div><strong>Mobile&nbsp;:</strong></div><div>{{rows[0]['Mobile'] or '-'}}</div>
+    <div><strong>Admission Date&nbsp;:</strong></div><div>{{admission_date.strftime('%d-%m-%Y %H:%M') if admission_date else '-'}}</div><div><strong>Discharge Date&nbsp;:</strong></div><div>{{discharge_date.strftime('%d-%m-%Y %H:%M') if discharge_date else '-'}}</div>
+  </div>
+  <table class="allotment-print-table"><thead><tr><th>#</th><th>Date &amp; Time</th><th>Ward / Event</th><th>Room No.</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{loop.index}}</td><td>{{r['Allotment Date'].strftime('%d-%m-%Y %H:%M:%S') if r['Allotment Date'] else '-'}}</td><td>{{r['Ward Name']}}</td><td>{{r['Room Number'] or '-'}}</td></tr>{% endfor %}</tbody></table>
+  <div class="buttons no-print"><button class="primary" onclick="window.print()" type="button">Print Allotment History</button><a class="secondary" href="{{url_for('allotment_history', uhid=filters.uhid, patient=filters.patient, mobile=filters.mobile, ward_name=filters.ward_name, room_number=filters.room_number, allotment_date=filters.allotment_date, search='1')}}">Back to Allotment History</a></div>
+</section>
+<style>
+.allotment-print-header{display:flex;align-items:center;justify-content:center;gap:8mm;text-align:center;border-bottom:1px solid #777;padding-bottom:4mm;margin-bottom:5mm}.allotment-print-header img{width:22mm;height:22mm;object-fit:contain}.allotment-print-header h1{font-size:18pt;margin:0 0 2mm}.allotment-print-sheet h2{text-align:center;margin:4mm 0}.allotment-print-meta{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:2mm 4mm;margin-bottom:4mm;font-size:9pt}.allotment-print-meta>div{min-width:0}.allotment-print-meta strong{white-space:nowrap}.allotment-print-table{width:100%;border-collapse:collapse;font-size:7.5pt}.allotment-print-table th,.allotment-print-table td{border:1px solid #777;padding:1.5mm 1mm;text-align:left;vertical-align:top}.allotment-print-table th{background:#eee}.allotment-print-table .cost{text-align:right;white-space:nowrap}.allotment-print-table tfoot th{font-weight:bold}@page{size:A4 portrait;margin:10mm}@media print{body{background:#fff!important}.allotment-print-sheet{box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;width:100%!important}.allotment-print-table{font-size:7pt}.allotment-print-table th,.allotment-print-table td{padding:1mm .8mm}.no-print,nav,footer,.brand{display:none!important}.allotment-print-header{break-inside:avoid}}
+</style>
+{% endblock %}

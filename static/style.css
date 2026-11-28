@@ -1,0 +1,574 @@
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#18364f;font:13px Segoe UI,Arial,sans-serif;overflow-x:hidden}header{min-height:70px;background:#0b5cab;color:white;display:flex;align-items:center;justify-content:space-between;padding:9px 24px;gap:15px}.brand{display:flex;align-items:center;gap:10px}.cross{background:white;color:#0b5cab;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:27px;font-weight:bold}.brand strong{display:block;font-size:19px}.brand small{display:block;font-size:10px;opacity:.85}nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}nav a{color:#fff;text-decoration:none;padding:9px 11px;border-radius:7px;font-weight:600;font-size:12px}nav a.active,nav a:hover{background:#ffffff2b}.nav-dropdown{position:relative}.nav-dropdown>a{display:block}.dropdown-arrow{font-size:10px;margin-left:2px}.nav-dropdown-menu{display:none;position:absolute;top:100%;left:0;min-width:145px;padding:5px;background:#0b5cab;border-radius:0 0 8px 8px;box-shadow:0 7px 16px #173b5940;z-index:1000}.nav-dropdown:hover .nav-dropdown-menu,.nav-dropdown:focus-within .nav-dropdown-menu{display:block}.nav-dropdown-menu a{display:block;white-space:nowrap;border-radius:5px}.nav-dropdown-menu a.active,.nav-dropdown-menu a:hover{background:#ffffff2b}main{max-width:1150px;margin:17px auto;padding:0 16px;min-height:calc(100vh - 115px)}.card{background:white;border-radius:13px;padding:20px;box-shadow:0 5px 20px #173b5914}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2eaf1;padding-bottom:12px;margin-bottom:15px}h1{font-size:21px;margin:0 0 3px}h2{font-size:15px;margin:16px 0 9px}.head p{margin:0;color:#72869a;font-size:11px}.live{font-size:10px;color:#668096}.live:first-letter{color:#20a36c}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}label{display:block;font-weight:700;font-size:11px;color:#395872;margin-bottom:4px}input,select{height:35px;width:100%;border:1px solid #cbd8e4;border-radius:6px;padding:6px 9px;background:white;color:#17364f;outline:none;font-size:12px}input:focus,select:focus{border-color:#0b6fc7;box-shadow:0 0 0 2px #0b6fc713}.ro{background:#edf3f8;font-weight:600}.uhid{color:#0b5cab}.buttons{display:flex;justify-content:center;gap:8px;margin-top:13px}.buttons button,.buttons a,.search button,.add button{border:0;border-radius:6px;padding:9px 14px;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none}.primary{background:#0b5cab;color:white}.secondary{background:#e8eef4;color:#28475f}.outline{border:1px solid #0b5cab;color:#0b5cab;background:white}.alert{padding:9px 12px;border-radius:6px;margin-bottom:7px;font-size:11px}.success{background:#e7f6ed;color:#176b43}.error{background:#fff0f0;color:#a22525}.search{display:flex;gap:9px;align-items:end}.search>div{width:350px}.patient-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.patient-grid div{background:#f5f8fb;border:1px solid #e0e9f1;border-radius:6px;padding:7px}.patient-grid small{display:block;color:#75899a;font-size:9px;margin-bottom:2px}.patient-grid strong{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.two{display:grid;grid-template-columns:1.5fr .8fr;gap:18px}.two>div,.master{min-width:0}table{width:100%;border-collapse:collapse;font-size:11px;border:1px solid #dce6ef;border-radius:7px;overflow:hidden}th,td{text-align:left;padding:8px;border-bottom:1px solid #e5edf4}th{background:#eef5fb;font-size:10px}tr:last-child td{border:0}.empty{border:1px dashed #cad8e4;padding:12px;text-align:center;color:#72869a;font-size:11px;border-radius:7px}.full{width:100%;margin-top:8px;border:0;border-radius:6px;padding:9px;font-weight:700}.add{display:flex;gap:9px;align-items:end}.add>div{flex:1}.delete{border:0;background:#fff0f0;color:#ad2922;padding:6px 9px;border-radius:5px;font-weight:700;font-size:10px;cursor:pointer}footer{text-align:center;color:#7a8d9e;font-size:9px;padding:8px}@media(max-width:850px){header{flex-direction:column;align-items:flex-start}nav{justify-content:flex-start}.patient-grid{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}@media(max-width:600px){.grid{grid-template-columns:1fr}.patient-grid{grid-template-columns:1fr 1fr}.search,.add{flex-direction:column;align-items:stretch}.search>div{width:100%}.buttons{flex-wrap:wrap}}
+
+.search-three{grid-template-columns:1fr 1fr 1fr auto;align-items:end}
+.search-help{font-size:12px;color:#607d8b;margin:8px 0 12px}
+.table-wrap{width:100%;overflow-x:auto}
+.small-btn{display:inline-block;padding:7px 12px;text-decoration:none}
+@media(max-width:900px){.search-three{grid-template-columns:1fr 1fr}.search-three .search-btn{grid-column:1/-1}}
+@media(max-width:560px){.search-three{grid-template-columns:1fr}}
+.actions{display:flex;gap:6px;align-items:center;justify-content:center}.actions form{margin:0}.edit{background:#0f766e;color:#fff;border:0;border-radius:6px;padding:7px 11px;cursor:pointer}.secondary{background:#eef2f7;color:#243447;border:1px solid #cbd5e1;border-radius:6px;padding:9px 14px;cursor:pointer}.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}.modal[hidden]{display:none}.modal-card{background:#fff;width:min(620px,96vw);border-radius:12px;padding:20px;box-shadow:0 15px 45px rgba(0,0,0,.2)}.modal-close{border:0;background:transparent;font-size:28px;cursor:pointer}.modal-card .head{display:flex;justify-content:space-between;align-items:flex-start}.modal-actions{display:flex;gap:8px;justify-content:flex-end;grid-column:1/-1}
+.bill-row{display:grid;grid-template-columns:2.2fr 1fr .8fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;padding:9px;background:#f7fafc;border:1px solid #e1e9f0;border-radius:7px}.bill-action{padding-bottom:1px}.bill-toolbar{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.bill-total{font-size:16px;font-weight:800;color:#0b5cab}.bill-item{font-size:11px}.bill-row .delete{height:35px}.small-btn{color:#fff!important;background:#0f766e;border-radius:6px}.table-wrap{overflow-x:auto}@media(max-width:900px){.bill-row{grid-template-columns:2fr 1fr 1fr}.bill-action{grid-column:3}.bill-toolbar{gap:10px}}@media(max-width:600px){.bill-row{grid-template-columns:1fr 1fr}.bill-action{grid-column:1/-1}.bill-toolbar{flex-direction:column;align-items:stretch}.bill-total{text-align:right}}@media print{header,footer,.search,.search-help,.buttons,#billForm,.alert{display:none!important}body{background:#fff}.card{box-shadow:none;padding:0}.table-wrap{overflow:visible}}
+
+.bill-layout{display:grid;grid-template-columns:1fr;gap:18px;margin-top:10px}.bill-add-row{display:grid;grid-template-columns:1.6fr .8fr .55fr .7fr auto;gap:8px;align-items:end}.bill-add-button button{height:35px;border:0;border-radius:6px;padding:0 13px;font-weight:700;cursor:pointer}.bill-table-wrap{margin-top:10px}.bill-table-wrap tfoot th{background:#f7fafc;font-size:11px}.bill-print{max-width:900px;margin:auto}.no-print{}.outline{display:inline-block;text-decoration:none}.actions button{font-size:10px}@media(max-width:900px){.bill-add-row{grid-template-columns:1fr 1fr}.bill-add-button{grid-column:1/-1}}@media print{body{background:white}.card{box-shadow:none;border-radius:0}.no-print,header,footer{display:none!important}main{margin:0;padding:0;max-width:none}.bill-print{padding:10px}.bill-print .head{border-bottom:1px solid #999}.bill-print table{font-size:12px}}
+
+.discount-row{display:grid;grid-template-columns:1.15fr 1fr 1fr 1.05fr 1.2fr;gap:8px;align-items:end;margin-top:10px;padding:10px;background:#f7fafc;border:1px solid #e1e9f0;border-radius:7px}.final-total{font-size:14px;font-weight:800;color:#0b5cab}@media(max-width:900px){.discount-row{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){.discount-row{grid-template-columns:1fr 1fr}}@media(max-width:450px){.discount-row{grid-template-columns:1fr}}
+
+
+/* A5 patient bill print layout */
+@media print {
+  @page { size: A5 portrait; margin: 10mm; }
+  html, body { width: 148mm; margin: 0; padding: 0; background: #fff !important; }
+  header, footer, .no-print, .alert { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  .bill-print { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: 0 !important; }
+  .bill-header-print { text-align: center; border-bottom: 1px solid #222; padding-bottom: 6px; margin-bottom: 7px; font-size: 10pt; line-height: 1.35; }
+  .hospital-name { font-size: 17pt; font-weight: 700; margin-bottom: 2px; }
+  .bill-title { font-size: 12pt; font-weight: 700; margin-top: 5px; }
+  .bill-info-row { display: flex; justify-content: space-between; font-size: 9pt; margin: 6px 0; }
+  .bill-print h3 { font-size: 10pt; margin: 7px 0 4px; border-bottom: 1px solid #999; padding-bottom: 2px; }
+  .patient-bill-details { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 9pt; margin-bottom: 5px; }
+  .bill-summary-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .bill-summary-table th, .bill-summary-table td { border: 1px solid #777; padding: 3px 4px; }
+  .bill-summary-table th { font-weight: 700; }
+  .bill-summary-table th:nth-child(1), .bill-summary-table td:nth-child(1) { width: 8%; text-align: center; }
+  .bill-summary-table th:nth-child(3), .bill-summary-table td:nth-child(3), .bill-summary-table th:nth-child(4), .bill-summary-table td:nth-child(4), .bill-summary-table th:nth-child(5), .bill-summary-table td:nth-child(5) { text-align: right; white-space: nowrap; }
+  .bill-summary-table .grand-total th, .bill-summary-table .grand-total td { font-size: 10pt; font-weight: 700; }
+  .amount-words { margin-top: 9px; padding-top: 5px; border-top: 1px solid #777; font-size: 9pt; line-height: 1.4; }
+}
+.bill-header-print { text-align: center; }
+
+.patient-bill-details { margin-bottom: 8px; }
+
+
+/* Updated A5 bill print layout */
+@media print {
+  @page { size: A5 portrait; margin: 10mm; }
+  html, body { width: 148mm; margin: 0; padding: 0; background: #fff !important; }
+  header, footer, .no-print, .alert, .bill-title { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
+  .bill-print { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: 0 !important; }
+  .bill-header-print { text-align: center !important; border-bottom: 1px solid #222; padding-bottom: 6px; margin-bottom: 8px; font-size: 9.5pt; line-height: 1.35; }
+  .hospital-name { font-size: 16pt; font-weight: 700 !important; }
+  .bill-info-row { display: grid !important; grid-template-columns: 1fr 1fr; font-size: 9pt; margin: 7px 0; }
+  .bill-info-row > div:last-child { text-align: right; }
+  .patient-bill-details { display: grid !important; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 9pt; margin-bottom: 8px; }
+  .patient-bill-details > div:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .patient-bill-details > div:nth-child(3) { grid-column: 1; grid-row: 2; }
+  .bill-summary-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .bill-summary-table th, .bill-summary-table td { border: 1px solid #777; padding: 3px 4px; }
+  .amount-words { margin-top: 9px; padding-top: 5px; border-top: 1px solid #777; font-size: 9pt; line-height: 1.4; }
+}
+
+/* Final A5 print alignment - V17 */
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  header,
+  footer,
+  .no-print,
+  .alert,
+  .bill-title {
+    display: none !important;
+  }
+
+  main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .bill-print {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  .bill-header-print {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 0 0 5mm !important;
+    margin: 0 0 4mm !important;
+    border-bottom: 0.3mm solid #222 !important;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .hospital-name {
+    margin: 0 0 1mm !important;
+    font-size: 16pt !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+  }
+
+  .bill-info-row {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    column-gap: 8mm !important;
+    margin: 0 0 3mm !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .bill-info-row > div:first-child {
+    text-align: left !important;
+  }
+
+  .bill-info-row > div:last-child {
+    text-align: right !important;
+  }
+
+  .patient-bill-details {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 8mm !important;
+    row-gap: 1.5mm !important;
+    margin: 0 0 3mm !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .patient-bill-details > div:nth-child(1) {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    text-align: left !important;
+  }
+
+  .patient-bill-details > div:nth-child(2) {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    text-align: right !important;
+  }
+
+  .patient-bill-details > div:nth-child(3) {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    text-align: left !important;
+  }
+
+  .bill-print h3 {
+    width: 100% !important;
+    margin: 2mm 0 1.5mm !important;
+    padding: 0 0 1mm !important;
+    border-bottom: 0.25mm solid #777 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .bill-summary-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    margin: 0 !important;
+    font-size: 8.5pt !important;
+  }
+
+  .bill-summary-table th,
+  .bill-summary-table td {
+    border: 0.2mm solid #777 !important;
+    padding: 1.4mm 1.5mm !important;
+    line-height: 1.2 !important;
+    vertical-align: middle !important;
+  }
+
+  .bill-summary-table th {
+    font-weight: 700 !important;
+  }
+
+  .bill-summary-table th:nth-child(1),
+  .bill-summary-table td:nth-child(1) {
+    width: 8% !important;
+    text-align: center !important;
+  }
+
+  .bill-summary-table th:nth-child(2),
+  .bill-summary-table td:nth-child(2) {
+    width: 42% !important;
+    text-align: left !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .bill-summary-table th:nth-child(3),
+  .bill-summary-table td:nth-child(3) {
+    width: 12% !important;
+    text-align: right !important;
+  }
+
+  .bill-summary-table th:nth-child(4),
+  .bill-summary-table td:nth-child(4) {
+    width: 19% !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+
+  .bill-summary-table th:nth-child(5),
+  .bill-summary-table td:nth-child(5) {
+    width: 19% !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+
+  .bill-summary-table tfoot th {
+    font-weight: 700 !important;
+  }
+
+  .bill-summary-table .grand-total th,
+  .bill-summary-table .grand-total td {
+    font-size: 10pt !important;
+    font-weight: 700 !important;
+  }
+
+  .amount-words {
+    width: 100% !important;
+    margin: 4mm 0 0 !important;
+    padding: 2mm 0 0 !important;
+    border-top: 0.25mm solid #777 !important;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+  }
+}
+
+
+/* Sales Dashboard */
+.dashboard-filter{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:4px 0 16px;padding:12px 14px;background:#f7fafc;border:1px solid #e1e9f0;border-radius:8px}
+.dashboard-field{display:flex;flex-direction:column;gap:4px}
+.dashboard-field input[type=date]{width:150px;height:35px}
+.dashboard-actions{display:flex;gap:7px;align-items:end;margin-left:auto}
+.dashboard-actions a{display:inline-flex;align-items:center;text-decoration:none}
+.total-sales-banner{display:flex;align-items:center;gap:28px;background:linear-gradient(135deg,#0b5cab,#0a4f91);color:#fff;border-radius:11px;padding:16px 20px;margin-bottom:18px;box-shadow:0 6px 18px #0b5cab26}
+.total-sales-icon{width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:20px;font-weight:800;flex:0 0 auto}
+.total-sales-banner small{display:block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
+.total-sales-banner strong{display:block;font-size:26px;font-weight:800}.sales-method-total{border-left:1px solid #ffffff55;padding-left:24px}.sales-method-total small{display:block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.85;margin-bottom:2px}.sales-method-total strong{display:block;font-size:26px;font-weight:800}.sales-method-total .sales-link{display:block;color:#fff;font-size:26px;font-weight:800;text-decoration:underline;text-decoration-color:#fff;text-underline-offset:3px}.sales-method-total .sales-link:hover{color:#fff}
+.dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dashboard-table td,.dashboard-table th{padding:9px 10px}
+.dashboard-table tbody tr:nth-child(odd){background:#f8fbfd}
+.dashboard-table tbody tr:hover{background:#eef6fc}
+.dashboard-table td:first-child{color:#789;font-weight:700;width:32px}
+.history-table td:first-child{color:inherit!important;font-weight:400!important;width:auto!important;white-space:nowrap}
+.dashboard-table .money{text-align:right;font-weight:700;white-space:nowrap;color:#0b5cab}
+.dashboard-note{font-size:10px;color:#6f8494;line-height:1.45;margin:10px 2px}
+.dashboard-card h2{margin-top:2px}
+@media(max-width:850px){.dashboard-grid{grid-template-columns:1fr}.dashboard-actions{margin-left:0;width:100%}}
+@media(max-width:500px){.dashboard-filter{flex-direction:column;align-items:stretch}.dashboard-field input[type=date]{width:100%}.dashboard-actions{flex-wrap:wrap}}
+
+/* Small, clear medical-centre logo on A5 bill */
+.bill-logo{display:block;width:24mm;height:24mm;object-fit:contain;margin:0 auto 2mm auto}.bill-header-print .bill-logo{max-width:24mm;max-height:24mm}
+@media print{.bill-logo{display:block!important;width:24mm!important;height:24mm!important;object-fit:contain!important;margin:0 auto 2mm auto!important}.bill-header-print{padding-top:0!important}}
+@media print {
+  .bill-summary-table th:nth-child(2), .bill-summary-table td:nth-child(2) { width: 18% !important; text-align: left !important; }
+  .bill-summary-table th:nth-child(3), .bill-summary-table td:nth-child(3) { width: 29% !important; text-align: left !important; }
+  .bill-summary-table th:nth-child(4), .bill-summary-table td:nth-child(4) { width: 10% !important; text-align: right !important; }
+  .bill-summary-table th:nth-child(5), .bill-summary-table td:nth-child(5) { width: 18% !important; text-align: right !important; }
+  .bill-summary-table th:nth-child(6), .bill-summary-table td:nth-child(6) { width: 25% !important; text-align: right !important; }
+}
+/* V20 - A5 bill table sizing for Item + Doctor in the item display */
+@media print {
+  .bill-summary-table th:nth-child(1), .bill-summary-table td:nth-child(1) { width: 7% !important; text-align:center !important; }
+  .bill-summary-table th:nth-child(2), .bill-summary-table td:nth-child(2) { width: 18% !important; text-align:left !important; }
+  .bill-summary-table th:nth-child(3), .bill-summary-table td:nth-child(3) { width: 35% !important; text-align:left !important; }
+  .bill-summary-table th:nth-child(4), .bill-summary-table td:nth-child(4) { width: 10% !important; text-align:right !important; }
+  .bill-summary-table th:nth-child(5), .bill-summary-table td:nth-child(5) { width: 15% !important; text-align:right !important; white-space:nowrap !important; }
+  .bill-summary-table th:nth-child(6), .bill-summary-table td:nth-child(6) { width: 15% !important; text-align:right !important; white-space:nowrap !important; }
+}
+
+/* V22 - Bill header: logo on the left, hospital details centered on the right */
+.bill-header-print{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:5mm!important;text-align:left!important}
+.bill-header-print .bill-logo{margin:0!important;flex:0 0 auto!important}
+.bill-header-print .hospital-details{flex:1 1 auto!important;text-align:center!important}
+@media print{
+  .bill-header-print{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:5mm!important;text-align:left!important}
+  .bill-header-print .bill-logo{margin:0!important;flex:0 0 auto!important;width:22mm!important;height:22mm!important;max-width:22mm!important;max-height:22mm!important}
+  .bill-header-print .hospital-details{flex:1 1 auto!important;text-align:center!important}
+  .hospital-name{text-align:center!important}
+}
+
+/* V26 - One consistent button format across the entire app, regardless of
+   which container (.buttons, .search, .add, .dashboard-actions, table cell,
+   card header, etc.) the button or link sits in. */
+.primary,.secondary,.outline,.edit,.delete,.small-btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  height:35px!important;
+  padding:0 16px!important;
+  margin:0!important;
+  border-radius:6px!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  font-family:inherit!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  cursor:pointer!important;
+  text-decoration:none!important;
+  box-sizing:border-box!important;
+  transition:filter .12s ease,background-color .12s ease!important;
+}
+.primary{background:#0b5cab!important;color:#fff!important;border:0!important}
+.secondary{background:#e8eef4!important;color:#28475f!important;border:0!important}
+.outline{background:#fff!important;color:#0b5cab!important;border:1px solid #0b5cab!important}
+.edit{background:#0f766e!important;color:#fff!important;border:0!important}
+.delete{background:#0f766e!important;color:#fff!important;border:0!important}
+.small-btn{height:31px!important;padding:0 12px!important;font-size:10px!important;background:#0f766e!important;color:#fff!important;border:0!important}
+.primary:hover{background:#094a8d!important}
+.secondary:hover{background:#dbe4ec!important}
+.outline:hover{background:#eaf3fc!important}
+.edit:hover{background:#0c6058!important}
+.delete:hover{background:#0c6058!important}
+.full{width:100%!important}
+@media print{.primary,.secondary,.outline,.edit,.delete,.small-btn{display:none!important}}
+
+
+/* Final bill print patient-details alignment */
+@media print {
+  .patient-bill-details {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 8mm !important;
+    row-gap: 1.5mm !important;
+    margin: 0 0 3mm !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+  }
+  .patient-bill-details > div:nth-child(1) { grid-column: 1 !important; grid-row: 1 !important; text-align: left !important; }
+  .patient-bill-details > div:nth-child(2) { grid-column: 2 !important; grid-row: 1 !important; text-align: right !important; }
+  .patient-bill-details > div:nth-child(3) { grid-column: 1 !important; grid-row: 2 !important; text-align: left !important; }
+  .patient-bill-details > div:nth-child(4) { grid-column: 2 !important; grid-row: 2 !important; text-align: right !important; }
+}
+
+/* V35 - Clickable dashboard sales and sales split-up */
+.sales-link{color:#0b5cab;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;font-weight:800;cursor:pointer}
+.sales-link:hover{color:#063f78}
+.sales-link-total{color:#fff;text-decoration-color:#fff}
+.sales-link-total:hover{color:#fff}
+.sales-breakdown-actions{display:flex;justify-content:flex-end;gap:8px;margin:0 0 14px}
+.sales-breakdown-table{min-width:1050px}
+.sales-breakdown-table th,.sales-breakdown-table td{white-space:nowrap}
+.sales-breakdown-table td:nth-child(5){max-width:220px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:850px){.sales-breakdown-actions{justify-content:flex-start;flex-wrap:wrap}}
+
+.dashboard-share-totals{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.dashboard-share-totals>div{background:#eef6fb;border:1px solid #d7e5ef;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}.dashboard-share-totals strong{color:#12344d}.dashboard-share-totals a{font-weight:700}@media(max-width:700px){.dashboard-share-totals{grid-template-columns:1fr}}
+
+.sales-breakdown-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.sales-breakdown-total{border:1px solid #d7e2ea;border-radius:8px;padding:10px 12px;background:#f7fafc;display:flex;justify-content:space-between;align-items:center;gap:12px}.sales-breakdown-total span{font-weight:700;font-size:12px}.sales-breakdown-total strong{font-size:14px;white-space:nowrap}.sales-breakdown-total.final{background:#eaf3fb;border-color:#b8d3e8}@media(max-width:700px){.sales-breakdown-summary{grid-template-columns:1fr}}@media print{.sales-breakdown-summary{grid-template-columns:repeat(3,1fr);page-break-inside:avoid}.sales-breakdown-total{border:1px solid #999;background:#fff}}
+
+.bill-footer-notes{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:10px;padding-top:6px;border-top:1px solid #777;font-size:8.5pt;line-height:1.4}.bill-footer-notes>div:first-child{text-align:left}.bill-footer-notes>div:last-child{text-align:right}
+@media print{.bill-footer-notes{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8mm!important}.bill-footer-notes>div:first-child{text-align:left!important}.bill-footer-notes>div:last-child{text-align:right!important}}
+
+/* V43 - Final bill patient/bill details: four columns, three rows. */
+.patient-bill-details{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;column-gap:4mm!important;row-gap:1.5mm!important;margin:0 0 3mm!important;padding:0!important;font-size:9pt!important;line-height:1.4!important}
+.patient-bill-details .detail-label{text-align:left!important;font-weight:700!important;white-space:nowrap!important}
+.patient-bill-details .detail-value{text-align:left!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.patient-bill-details .detail-label:nth-child(1){grid-column:1!important;grid-row:1!important}
+.patient-bill-details .detail-value:nth-child(2){grid-column:2!important;grid-row:1!important}
+.patient-bill-details .detail-label:nth-child(3){grid-column:3!important;grid-row:1!important}
+.patient-bill-details .detail-value:nth-child(4){grid-column:4!important;grid-row:1!important}
+.patient-bill-details .detail-label:nth-child(5){grid-column:1!important;grid-row:2!important}
+.patient-bill-details .detail-value:nth-child(6){grid-column:2!important;grid-row:2!important}
+.patient-bill-details .detail-label:nth-child(7){grid-column:3!important;grid-row:2!important}
+.patient-bill-details .detail-value:nth-child(8){grid-column:4!important;grid-row:2!important}
+.patient-bill-details .detail-label:nth-child(9){grid-column:1!important;grid-row:3!important}
+.patient-bill-details .detail-value:nth-child(10){grid-column:2!important;grid-row:3!important}
+.patient-bill-details .detail-label:nth-child(11){grid-column:3!important;grid-row:3!important}
+.patient-bill-details .detail-value:nth-child(12){grid-column:4!important;grid-row:3!important}
+
+/* V46 - Keep UHID and Bill No values left aligned in final bill print */
+.patient-bill-details .bill-id-value,
+.patient-bill-details .detail-value { text-align:left !important; }
+@media print {
+  .patient-bill-details .bill-id-value { text-align:left !important; justify-self:start !important; }
+}
+
+.patient-history-details{grid-template-columns:repeat(6,minmax(0,1fr));}
+
+/* V73 - Graphical dashboard */
+.dashboard-visual-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 18px}
+.visual-card{min-height:74px;border:1px solid #d8e4ec;border-radius:10px;background:#f8fbfd;padding:11px 12px;display:flex;align-items:center;gap:10px;box-sizing:border-box}
+.visual-card.visual-total{background:#0b5cab;color:#fff;border-color:#0b5cab}
+.visual-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e7f1f8;color:#0b5cab;font-weight:800;font-size:15px;flex:0 0 auto}
+.visual-total .visual-icon{background:rgba(255,255,255,.18);color:#fff}
+.visual-card small{display:block;font-size:10px;font-weight:700;opacity:.78;margin-bottom:3px}
+.visual-card strong{display:block;font-size:17px;line-height:1.1;white-space:nowrap}
+.visual-total .sales-link-total{color:#fff!important}
+.dashboard-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+.chart-card,.payment-chart-card{border:1px solid #d8e4ec;border-radius:10px;background:#fff;padding:14px 15px;box-sizing:border-box}
+.chart-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.chart-title h2{margin:0;font-size:14px;color:#17384f}.chart-title span{font-size:10px;color:#718696;font-weight:700}
+.bar-row{display:grid;grid-template-columns:minmax(80px,130px) 1fr minmax(82px,105px);gap:8px;align-items:center;margin:10px 0}
+.bar-label{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#345367}.bar-track,.payment-track{height:10px;background:#edf2f5;border-radius:20px;overflow:hidden}.bar-fill,.payment-fill{height:100%;min-width:0;border-radius:20px;background:#0b5cab;transition:width .3s ease}.category-fill{background:#2f7d9d}.bar-value{text-align:right;font-size:11px;font-weight:800;white-space:nowrap;color:#23445a}
+.chart-empty{font-size:11px;color:#8093a0;padding:20px 4px;text-align:center}
+.payment-chart-card{margin-top:16px}.payment-bars{display:grid;grid-template-columns:1fr 1fr;gap:24px}.payment-label{display:flex;justify-content:space-between;gap:10px;font-size:11px;margin-bottom:6px;color:#345367}.payment-label strong{font-size:12px;color:#17384f}.payment-fill{background:#0b5cab}.cash-fill{background:#2f7d9d}
+@media(max-width:1050px){.dashboard-visual-cards{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:850px){.dashboard-charts{grid-template-columns:1fr}.dashboard-visual-cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.dashboard-visual-cards{grid-template-columns:1fr}.payment-bars{grid-template-columns:1fr}.bar-row{grid-template-columns:85px 1fr 82px}.visual-card strong{font-size:15px}}
+
+/* Dashboard refinements */
+.dashboard-filter{justify-content:center;align-items:end}
+.dashboard-filter .dashboard-field{flex:0 0 auto}
+.dashboard-filter .dashboard-actions{margin-left:0}
+.dashboard-filter .dashboard-actions .primary{min-width:120px}
+.dashboard-visual-cards{grid-template-columns:repeat(7,1fr)}
+.visual-icon{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;font-size:18px;line-height:1}
+.icon-sales{font-weight:800}
+.icon-upi,.icon-cash,.icon-doctor,.icon-hospital,.icon-inpatient,.icon-outpatient{font-weight:700}
+@media(max-width:1250px){.dashboard-visual-cards{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:850px){.dashboard-visual-cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.dashboard-visual-cards{grid-template-columns:1fr}}
+
+/* V102 - Allotment entry layout */
+.allot-grid{display:grid;grid-template-columns:1.35fr 1.2fr 1.05fr .8fr 1.7fr;gap:10px 12px;align-items:end}.allot-grid .allot-patient{grid-column:auto}.allot-remarks{min-width:0}.allot-grid+.primary{margin-top:13px}
+@media(max-width:1050px){.allot-grid{grid-template-columns:repeat(3,minmax(150px,1fr))}}
+@media(max-width:800px){.allot-grid{grid-template-columns:1fr 1fr}.allot-grid .allot-patient,.allot-remarks{grid-column:auto}}
+@media(max-width:520px){.allot-grid{grid-template-columns:1fr}}
+/* Other master settings form */
+.other-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.other-settings-form .field{display:flex;flex-direction:column;gap:7px;min-width:0}.other-settings-form .field.full{grid-column:1/-1}.other-settings-form input:not([type=radio]){width:100%;box-sizing:border-box}.other-settings-form .radio-line{display:flex;gap:24px;align-items:center;padding:10px 0}.other-settings-form .radio-line label{display:flex;gap:8px;align-items:center;font-weight:500}.other-settings-form small{color:#657482;font-size:12px}@media(max-width:700px){.other-settings-form{grid-template-columns:1fr}.other-settings-form .field.full{grid-column:auto}}
+
+/* V116 - Other settings aligned one setting per row */
+.other-settings-form{display:flex;flex-direction:column;gap:0;margin-top:18px}.other-settings-form .setting-row{display:grid;grid-template-columns:minmax(260px, 340px) minmax(260px, 1fr);align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid #e3e9ef}.other-settings-form .setting-label{font-weight:650;min-width:0}.other-settings-form .setting-row>input,.other-settings-form .setting-control input{width:100%;box-sizing:border-box;min-height:38px}.other-settings-form .setting-control{display:flex;flex-direction:column;gap:4px;min-width:0}.other-settings-form .setting-control small{color:#657482;font-size:12px}.other-settings-form .radio-line{display:flex;align-items:center;gap:28px;padding:0;flex-wrap:wrap}.other-settings-form .radio-line label{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap}.other-settings-form .radio-line input[type=radio]{appearance:auto;-webkit-appearance:radio;width:16px!important;height:16px!important;min-width:16px;min-height:16px;margin:0;accent-color:#0b5cab;flex:0 0 16px}.other-settings-form .setting-actions{padding-top:16px}@media(max-width:700px){.other-settings-form .setting-row{grid-template-columns:1fr;gap:8px}}
+
+/* Billing header emphasis and summary amount alignment */
+.billing-hospital-name{font-size:19px;font-weight:800;line-height:1.25;margin:0 0 10px;color:#17324d}
+.summary-patient-header{display:flex;flex-wrap:wrap;gap:10px 28px;padding:8px 10px;margin:8px 0 10px;border:1px solid #d5dce5;border-radius:6px;background:#f8fafc}
+.summary-patient-header span{font-size:13px}
+.money{text-align:right!important;white-space:nowrap}
+@media print{.hospital-name{font-size:19pt!important;font-weight:800!important}}
+
+
+/* ===== Header brand logo ===== */
+.brand-logo{width:46px;height:46px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;box-shadow:0 2px 8px #0003;flex:0 0 auto}
+
+/* ===== Dashboard - modern design ===== */
+.dashboard-card{background:transparent;box-shadow:none;padding:0}
+.dash-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 26px;margin-bottom:16px;border-radius:16px;color:#fff;background:linear-gradient(120deg,#0b5cab 0%,#1383c9 55%,#19a7b5 100%);box-shadow:0 10px 26px #0b5cab40;position:relative;overflow:hidden}
+.dash-hero:after{content:"";position:absolute;right:-50px;top:-70px;width:210px;height:210px;border-radius:50%;background:#ffffff1c}
+.dash-hero h1{margin:0 0 5px;font-size:24px;letter-spacing:.2px;color:#fff}
+.dash-hero p{margin:0;max-width:640px;font-size:12px;opacity:.9;line-height:1.5}
+.dash-period{position:relative;z-index:1;background:#ffffff2e;border:1px solid #ffffff55;padding:8px 15px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.dashboard-card .dashboard-filter{background:#fff;border:1px solid #e3ebf2;border-radius:14px;box-shadow:0 4px 16px #173b5910;padding:14px 18px;margin:0 0 18px}
+.dash-section{margin:20px 2px 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#5d7a90;display:flex;align-items:center;gap:10px}
+.dash-section:after{content:"";flex:1;height:1px;background:#dbe6ee}
+.dashboard-card .dashboard-visual-cards{gap:14px;margin:0 0 14px}
+.dashboard-card .dash-sales-grid{grid-template-columns:1.35fr repeat(4,1fr)}
+.dashboard-card .dash-patient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dashboard-card .visual-card{--ac:#0b5cab;--tint:#e7f1fb;position:relative;overflow:hidden;min-height:92px;padding:16px 16px 16px 20px;gap:14px;background:#fff;border:1px solid #e3ebf2;border-radius:14px;box-shadow:0 4px 16px #173b5912;transition:transform .15s,box-shadow .15s}
+.dashboard-card .visual-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ac)}
+.dashboard-card .visual-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px #173b5926}
+.dashboard-card .visual-icon{width:44px;height:44px;border-radius:12px;background:var(--tint);color:var(--ac);font-size:21px}
+.dashboard-card .visual-card small{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#6a8396;opacity:1;margin-bottom:5px}
+.dashboard-card .visual-card strong{font-size:21px;color:#12304a}
+.dashboard-card .visual-card .sales-link{text-decoration:none}
+.dashboard-card .visual-card.visual-total{background:linear-gradient(135deg,#0b5cab,#1383c9);border:0;box-shadow:0 10px 24px #0b5cab45}
+.dashboard-card .visual-total:before{display:none}
+.dashboard-card .visual-total small{color:#ffffffd0}
+.dashboard-card .visual-total strong,.dashboard-card .visual-total .sales-link-total{color:#fff!important}
+.dashboard-card .visual-total .visual-icon{background:#ffffff2e;color:#fff}
+.dashboard-card .vc-upi{--ac:#7c4dff;--tint:#efe9ff}.dashboard-card .vc-cash{--ac:#16a34a;--tint:#e3f6ea}.dashboard-card .vc-doctor{--ac:#e8890c;--tint:#fff1dc}.dashboard-card .vc-hospital{--ac:#0b8fa3;--tint:#dff4f7}.dashboard-card .vc-inpatient{--ac:#e0485a;--tint:#fde8eb}.dashboard-card .vc-outpatient{--ac:#2563eb;--tint:#e4edff}
+.dashboard-card .dash-patient-grid .visual-card strong{font-size:28px}
+.dashboard-card .chart-card{border:1px solid #e3ebf2;border-radius:14px;box-shadow:0 4px 16px #173b5910;padding:16px 18px}
+.dashboard-card .chart-title{padding-bottom:10px;border-bottom:1px solid #edf2f6}
+.dashboard-card .chart-title h2{font-size:15px}
+.dashboard-card .chart-title span{background:#e7f1fb;color:#0b5cab;padding:3px 10px;border-radius:999px}
+.dashboard-card .chart-card table thead th{background:#f1f6fb;color:#4b6a80;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.dashboard-card .chart-card table tbody tr:nth-child(even){background:#fafcfe}
+.dashboard-card .chart-card table tbody tr:hover{background:#eef6fc}
+.dashboard-card .chart-card td:last-child,.dashboard-card .chart-card th:last-child{text-align:right}
+.dashboard-card .dashboard-note{background:#fff;border:1px dashed #cfdde8;border-radius:10px;padding:10px 14px;margin-top:18px}
+@media(max-width:1250px){.dashboard-card .dash-sales-grid{grid-template-columns:repeat(3,1fr)}.dashboard-card .dash-sales-grid .visual-total{grid-column:1/-1}}
+@media(max-width:850px){.dashboard-card .dash-sales-grid{grid-template-columns:repeat(2,1fr)}.dash-hero h1{font-size:20px}}
+@media(max-width:500px){.dashboard-card .dash-sales-grid,.dashboard-card .dash-patient-grid{grid-template-columns:1fr}}
+
+/* Total Sales card: plain white (no blue background), same style as the other cards */
+.dashboard-card .visual-card.visual-total{background:#fff;border:1px solid #e3ebf2;box-shadow:0 4px 16px #173b5912}
+.dashboard-card .visual-total:before{display:block}
+.dashboard-card .visual-total small{color:#6a8396}
+.dashboard-card .visual-total strong,.dashboard-card .visual-total .sales-link-total{color:#12304a!important}
+.dashboard-card .visual-total .visual-icon{background:#e7f1fb;color:#0b5cab}
+
+/* ===== Compact one-screen dashboard (no page scroll bar) ===== */
+.dashboard-card .dash-hero{padding:10px 18px;margin-bottom:8px;border-radius:12px;min-height:0}
+.dashboard-card .dash-hero:after{display:none}
+.dashboard-card .dash-hero h1{margin:0;font-size:18px}
+.dashboard-card .dash-period{padding:4px 12px;font-size:11px}
+.dashboard-card .dashboard-filter{padding:7px 12px;margin:0 0 8px;gap:10px;border-radius:10px}
+.dashboard-card .dashboard-field label{font-size:10px}
+.dashboard-card .dashboard-field input[type=date]{height:28px;font-size:12px;padding:2px 8px}
+.dashboard-card .dashboard-actions .primary{height:28px;min-width:100px;padding:0 14px;font-size:12px}
+.dashboard-card .dash-kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.dashboard-card .dash-kpis .dashboard-visual-cards{display:contents}
+.dashboard-card .dash-kpis .visual-card{min-height:0;padding:8px 8px 8px 14px;gap:8px;border-radius:10px}
+.dashboard-card .dash-kpis .visual-card:before{width:4px}
+.dashboard-card .dash-kpis .visual-icon{width:28px;height:28px;border-radius:8px;font-size:14px}
+.dashboard-card .dash-kpis .visual-card small{font-size:9px;margin-bottom:2px;letter-spacing:.2px}
+.dashboard-card .dash-kpis .visual-card strong,.dashboard-card .dash-kpis .dash-patient-grid .visual-card strong{font-size:14px}
+.dashboard-card .dash-kpis .visual-card:hover{transform:none}
+.dashboard-card .sales-tables-grid{margin-top:0;gap:10px}
+.dashboard-card .chart-card{padding:8px 12px;border-radius:10px}
+.dashboard-card .chart-title{margin-bottom:6px;padding-bottom:6px}
+.dashboard-card .chart-title h2{font-size:13px}
+.dashboard-card .chart-title span{font-size:9px;padding:2px 8px}
+.dashboard-card .sales-list-card .table-wrap{max-height:calc(100vh - 290px);overflow:auto}
+.dashboard-card .chart-card table{font-size:11px}
+.dashboard-card .chart-card table th,.dashboard-card .chart-card table td{padding:4px 8px}
+.dashboard-card .chart-empty{padding:10px 4px;font-size:11px}
+@media(max-width:1100px){.dashboard-card .dash-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.dashboard-card .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body:has(.dashboard-card) main{min-height:calc(100vh - 150px);margin-bottom:0}
+
+/* Cancel Bill form: match Search Bill button styling and keep confirmation to the right of remarks */
+.cancel-bill-form{display:flex;gap:12px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
+.cancel-remarks{flex:1;min-width:240px}
+.cancel-remarks textarea{display:block;width:100%;min-height:78px;border:1px solid #cbd8e4;border-radius:6px;padding:8px;background:#fff;color:#17364f;font:12px Segoe UI,Arial,sans-serif;resize:vertical}
+.cancel-confirm-wrap{display:flex;justify-content:flex-end;align-items:flex-end;margin-left:auto}
+.cancel-confirm-btn{border:0;border-radius:6px;padding:9px 14px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:35px}
+@media(max-width:600px){.cancel-bill-form{align-items:stretch}.cancel-confirm-wrap{width:100%;margin-left:0}.cancel-confirm-btn{width:100%}}
+
+.cancel-bill-check-message{display:block;margin-top:5px;font-size:.88rem;min-height:1em}
+.cancel-bill-check-message.success{color:#187443}
+.cancel-bill-check-message.error{color:#b42318}
+
+/* Consistent inline validation for all forms */
+.field-error{display:block;width:100%;margin:4px 0 0;color:#a22525;background:#fff0f0;border:1px solid #f3caca;border-radius:5px;padding:5px 7px;font-size:11px;line-height:1.35;font-weight:500;box-sizing:border-box}
+.input-error{border-color:#c62828!important;box-shadow:0 0 0 1px #c6282820!important}
+.cancel-bill-check-message.error{display:block;width:100%;margin-top:4px;color:#a22525;background:#fff0f0;border:1px solid #f3caca;border-radius:5px;padding:5px 7px;font-size:11px;line-height:1.35}
+
+/* Improve readability and spacing in the Edit Cost/Rate dialog. */
+.modal-card:has(.edit-rate-form){width:min(760px,96vw);max-height:90vh;overflow-y:auto;padding:24px;}
+.modal-card:has(.edit-rate-form) .head h2{font-size:22px;margin:0 0 8px;}
+.modal-card:has(.edit-rate-form) .head p{font-size:14px;line-height:1.5;}
+.edit-rate-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start;margin-top:18px;}
+.edit-rate-form>div:not(.modal-actions){min-width:0;}
+.edit-rate-form label{font-size:14px;margin-bottom:7px;color:#29485f;}
+.edit-rate-form input,.edit-rate-form select{height:44px;font-size:15px;padding:9px 12px;border-radius:7px;}
+.edit-rate-form .modal-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:5px;}
+.edit-rate-form .modal-actions button{font-size:14px;padding:11px 18px;}
+@media(max-width:600px){.edit-rate-form{grid-template-columns:1fr;}.edit-rate-form .modal-actions{grid-column:auto;}}
